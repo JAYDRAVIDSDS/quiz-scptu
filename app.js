@@ -340,7 +340,7 @@ function chip(n, titulo) {
 function titulo3d(txt, peq) { const e = $('#titulo3d'); e.textContent = txt; if (peq) { const s = document.createElement('small'); s.textContent = peq; e.appendChild(s); } ver(e); }
 function limpiar3D() { for (const s of ['#titulo3d', '#registro', '#medidor', '#tarjetaVs', '#pista']) ver(s, false); Registro.modo = null; }
 function limpiarTodo() {
-  for (const s of ['#escena', '#esquema', '#votacion', '#porque', '#chipP', '#avance', '#video', '#final', '#inicio', '#sub']) ver(s, false);
+  for (const s of ['#escena', '#esquema', '#analisis', '#votacion', '#porque', '#chipP', '#avance', '#video', '#final', '#inicio', '#sub']) ver(s, false);
   if (estado.cerrarVoto) estado.cerrarVoto();
   limpiar3D(); Video.parar(); estado.voto = null; estado.avanzar = null; estado.saltarVideo = null;
 }
@@ -863,7 +863,7 @@ const E3 = {
 // ------------------------------------------------------------------ el grafo de la historia (nodos, segmentos y ruta)
 const NODOS = [{ id: 'inicio', tit: 'Inicio', sub: 'El lote junto al río' }]
   .concat(D.preguntas.map((p, i) => ({ id: 'p' + (i + 1), tit: 'Pregunta ' + (i + 1), sub: p.tema, q: i })))
-  .concat([{ id: 'dec', tit: 'Decisión final', sub: '¿SPT o SCPTu?' }, { id: 'finA', tit: 'Final A', sub: 'El hospital se asienta' }, { id: 'finB', tit: 'Final B', sub: 'El hospital sigue en pie' }]);
+  .concat([{ id: 'dec', tit: 'La reunión', sub: '¿Convencen a Don Ramiro?' }, { id: 'finA', tit: 'Final A', sub: 'El hospital se asienta' }, { id: 'finB', tit: 'Final B', sub: 'El hospital sigue en pie' }]);
 function registrar(nodo, opcion, bien) {
   estado.ruta.push({ nodo, opcion, bien, hora: new Date().toLocaleTimeString('es-CO') });
 }
@@ -884,6 +884,12 @@ function pintarHud() {
   });
 }
 
+// cuántas rutas hay y cuántas llegan al final B (las que aciertan todas las preguntas clave)
+function conteoRutas() {
+  let tot = 1, aB = 1;
+  for (const p of D.preguntas) { tot *= p.opciones.length; aB *= p.clave ? 1 : p.opciones.length; }
+  return { tot, aB };
+}
 const Mapa = {
   abrir() { this.dibujar(); ver('#prueba', false); ver('#mapa'); estado.mapa = true; },
   cerrar() { ver('#mapa', false); estado.mapa = false; },
@@ -909,11 +915,13 @@ const Mapa = {
         capaL.appendChild(curva(ox, OY + 15, pos[sig][0] - 60, Y + 34, en && visto(sig) ? 'ruta' : ''));
       });
     });
-    const [dx] = pos.dec;
+    // de la reunión salen solo dos caminos, según cuántas respuestas fueron correctas (no hay que elegir)
+    const [dx] = pos.dec, N = D.preguntas.length;
     D.decision.opciones.forEach((o, k) => {
-      const ox = dx + (k ? 30 : -30), en = estado.decision === k, fin = 'fin' + o.final;
-      capaL.appendChild(curva(dx, Y + 34, ox, OY - 15, en ? 'ruta' : ''));
-      capaL.appendChild(lado(ox + 15, OY, pos[fin][0] - 70, pos[fin][1], estado.finales.has(o.final) ? 'ruta' : ''));
+      const fin = 'fin' + o.final, [fx, fy] = pos[fin], en = estado.decision === k;
+      capaL.appendChild(lado(dx + 70, Y, fx - 70, fy, en ? 'ruta' : ''));
+      const et = el('text', { x: fx, y: o.final === 'A' ? fy - 46 : fy + 56, 'text-anchor': 'middle', class: 'umbral' + (en ? ' en' : '') }, capaN);
+      et.textContent = o.final === 'B' ? `si el análisis une ${nombresClave()}` : 'si el análisis no ve el peligro';
     });
     // nodos
     NODOS.forEach(n => {
@@ -924,6 +932,7 @@ const Mapa = {
       const t1 = el('text', { x, y: y - 9, 'text-anchor': 'middle', style: 'font-family:Fredoka,sans-serif;font-size:15px' }, g); t1.textContent = n.tit;
       const pal = n.sub.split(' '), lin = ['']; for (const w of pal) { if ((lin[lin.length - 1] + ' ' + w).trim().length > 20) lin.push(w); else lin[lin.length - 1] = (lin[lin.length - 1] + ' ' + w).trim(); }
       lin.slice(0, 2).forEach((l, j) => { const t = el('text', { x, y: y + 9 + j * 14, 'text-anchor': 'middle', style: 'font-size:11.5px;fill:#cfd8e2' }, g); t.textContent = l; });
+      if (q !== undefined && D.preguntas[q] && D.preguntas[q].clave) { const k = el('text', { x, y: y - 44, 'text-anchor': 'middle', class: 'umbral' }, g); k.textContent = '★ clave para el final'; }
       if (salto) { const ir = () => { this.cerrar(); saltarA(n.id); }; g.addEventListener('click', ir); g.addEventListener('keydown', e => { if (e.key === 'Enter') ir(); }); }
     });
     // opciones (círculos)
@@ -936,18 +945,12 @@ const Mapa = {
         const ti = el('title', {}, g); ti.textContent = txt;
       });
     });
-    D.decision.opciones.forEach((o, k) => {
-      const g = el('g', { class: 'op' + (estado.decision === k ? ' elegida correcta' : '') }, capaN);
-      el('circle', { cx: dx + (k ? 30 : -30), cy: OY, r: 15 }, g);
-      const tt = el('text', { x: dx + (k ? 30 : -30), y: OY }, g); tt.textContent = LETRAS[k];
-      const ti = el('title', {}, g); ti.textContent = o.txt;
-    });
     // ruta registrada
     const reg = el('text', { x: 20, y: 470, style: 'font-size:13px;fill:#a9b4bf' });
     reg.textContent = estado.ruta.length ? 'Ruta: ' + estado.ruta.map(r => `${r.nodo.toUpperCase()}→${LETRAS[r.opcion]}`).join('  ·  ') : 'Ruta: todavía no hay decisiones.';
-    const tot = Math.pow(3, D.preguntas.length) * D.decision.opciones.length;
+    const { tot, aB } = conteoRutas();
     const nr = el('text', { x: 20, y: 498, style: 'font-size:13px;fill:#a9b4bf' });
-    nr.textContent = `${NODOS.length} nodos · ${D.preguntas.length * 3 + 2} segmentos de respuesta · ${tot} rutas posibles · 2 finales`;
+    nr.textContent = `${NODOS.length} nodos · ${D.preguntas.length * 3} segmentos de respuesta · ${tot} rutas posibles · ${aB} llevan al final B (análisis completo: ${nombresClave()}) y ${tot - aB} al final A`;
   }
 };
 
@@ -980,19 +983,20 @@ async function probarRutas() {
     await fila(s, 'Respuesta correcta válida', Promise.resolve(p.correcta >= 0 && p.correcta < p.opciones.length));
   }
   const dd = D.decision;
-  await fila('Decisión', 'Video en bucle ' + dd.video_bucle, media('videos/' + dd.video_bucle, 'video'));
-  await fila('Decisión', 'Línea ' + dd.linea + (D.lineas[dd.linea]?.mp3 ? ' (MP3)' : ''), D.lineas[dd.linea]?.mp3 ? media('aud/' + dd.linea + '.mp3', 'audio') : Promise.resolve(linea(dd.linea)));
+  await fila('Reunión', 'Líneas reunion, ramiro_si y ramiro_no', Promise.resolve(['reunion', 'ramiro_si', 'ramiro_no'].every(linea)));
+  await fila('Reunión', 'Cada opción tiene su conclusión para el análisis', Promise.resolve(D.preguntas.every(p => (p.conclusiones || []).length === p.opciones.length && p.eje)));
+  await fila('Reunión', 'Poses de Don Ramiro (exige y escéptico)', Promise.all([img('img/ramiro_exige.webp'), img('img/ramiro_esceptico.webp')]).then(v => v.every(Boolean)));
+  await fila('Reunión', `Regla: análisis con ${nombresClave()} → final B; si falla una → final A`, Promise.resolve(D.decision.opciones[finalPorAnalisis(true)].final === 'B' && D.decision.opciones[finalPorAnalisis(false)].final === 'A' && D.preguntas.some(p => p.clave)));
   for (const o of dd.opciones) await fila('Final ' + o.final, 'Video ' + o.video, media('videos/' + o.video, 'video'));
   await fila('Peritaje', 'Línea de entrada y fondo F5_oficina', Promise.all([Promise.resolve(linea('peritaje')), img('img/F5_oficina.webp'), img('img/ramiro_esceptico.webp')]).then(v => v.every(Boolean)));
   await fila('Cierre', 'Líneas fin_alto, fin_medio, fin_bajo, cierre', Promise.resolve(['fin_alto', 'fin_medio', 'fin_bajo', 'cierre'].every(linea)));
   await fila('Cierre', 'Fondo F6_hospital', img('img/F6_hospital.webp'));
-  await fila('Decisión', 'Frases de espera del narrador', Promise.resolve(linea('espera1_narrador') && linea('espera2_narrador')));
   for (const n of ['acierto', 'golpe_malo', 'whoosh', 'martillo_viga', 'sismo', 'musica']) await fila('Sonido', n + '.mp3', media('aud/' + n + '.mp3', 'audio'));
   for (const [id, L] of Object.entries(D.lineas)) if (L.mp3) await fila('Voces', `${id}.mp3 (${L.quien})`, media('aud/' + id + '.mp3', 'audio'));
   await fila('3D', 'Three.js cargado', Promise.resolve(E3.ok));
-  const malos = filas.filter(f => !f[2]).length, tot = Math.pow(3, D.preguntas.length) * dd.opciones.length;
+  const malos = filas.filter(f => !f[2]).length, { tot, aB } = conteoRutas();
   const conMp3 = Object.values(D.lineas).filter(l => l.mp3).length;
-  caja.innerHTML = `<b>${malos ? `${malos} segmento(s) con problemas: revisar antes de presentar.` : `Todo en orden: las ${tot} rutas posibles pasan solo por segmentos verificados.`}</b>`
+  caja.innerHTML = `<b>${malos ? `${malos} segmento(s) con problemas: revisar antes de presentar.` : `Todo en orden: las ${tot} rutas posibles pasan solo por segmentos verificados (${aB} terminan en el final B y ${tot - aB} en el final A).`}</b>`
     + `<div style="margin:.4cqw 0 .8cqw">Voces: ${conMp3 === Object.keys(D.lineas).length ? `las ${conMp3} líneas tienen audio grabado.` : `${conMp3} de ${Object.keys(D.lineas).length} líneas con audio; el resto usa la voz del navegador con subtítulos.`}</div>`
     + '<table><tr><th>Segmento</th><th>Qué se verificó</th><th>Estado</th></tr>'
     + filas.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="${c ? 'ok' : 'x'}">${c ? 'OK' : 'FALLA'}</td></tr>`).join('') + '</table>'
@@ -1117,21 +1121,53 @@ async function peritaje(t) {
     await explicacion(i, el, t, i < D.preguntas.length - 1 ? 'Siguiente resultado →' : 'Ver el puntaje final →');
   }
 }
+// la reunión con Don Ramiro: cada respuesta es una conclusión del análisis del grupo. El hospital se salva solo si el
+// análisis une las preguntas «clave» (P1 agua saturada + P2 el cono ve la capa delgada + P5 el lente se licúa).
+function analisis() {
+  const filas = D.preguntas.map((p, i) => {
+    const r = estado.respuestas['p' + (i + 1)];
+    return { p, ok: !!(r && r.bien), txt: r ? p.conclusiones[r.op] : 'Sin respuesta: este punto quedó sin analizar.' };
+  });
+  const claves = filas.filter(f => f.p.clave), falla = claves.find(f => !f.ok);
+  let concl;
+  if (!falla) concl = 'El lente de 6,2 m está saturado y puede licuarse, y solo el piezocono lo encuentra: se contrata el SCPTu y se mejora el suelo.';
+  else if (falla.p.eje === 'Exploración') concl = 'No se ve por qué pagar el cono: se hace el estudio barato de siempre, con SPT cada 1,5 m.';
+  else concl = 'El análisis no ve riesgo de licuación: no hay razón para pagar más, y se hace el SPT de siempre.';
+  return { filas, salva: !falla, concl };
+}
+const finalPorAnalisis = salva => D.decision.opciones.findIndex(o => o.final === (salva ? 'B' : 'A'));
+const nombresClave = () => D.preguntas.map((p, i) => p.clave ? 'P' + (i + 1) : null).filter(Boolean).join(' + ');
 async function decision(t) {
-  const dd = D.decision;
-  estado.idx = D.preguntas.length; estado.visitados.add('dec'); pintarHud(); limpiar3D();
-  if (E3.ok) E3.vista('general');
-  Musica.pausa(true);
-  Video.bucle('videos/' + dd.video_bucle); ver('#video');
-  chip('Decisión final', 'Tú eres la ingeniera Laura'); sfx('whoosh', .4);
-  await dormir(1200, t);
-  await Voz.hablar(dd.linea, t);
+  const N = D.preguntas.length, A = analisis();
+  estado.idx = N; estado.visitados.add('dec'); pintarHud(); limpiar3D();
+  Escena.montar('F5_oficina', [{ quien: 'laura', pose: 'explica', x: 12 }, { quien: 'ramiro', pose: 'esceptico', x: 88 }]);
+  chip('La reunión', '¿Convencen a Don Ramiro?');
+  ver('#escena'); sfx('whoosh', .4);
+  await dormir(700, t);
+  await Voz.hablar('reunion', t);
   Sub.ocultar();
-  const el = await votar(dd.enunciado, dd.opciones.map(o => ({ txt: o.txt, nota: o.nota })), t, { quien: 'narrador' });
+  const caja = $('#analisis'), ol = $('ol', caja), con = $('.concl', caja);
+  ol.innerHTML = ''; con.textContent = ''; con.className = 'concl';
+  ver(caja);
+  await dormir(600, t);
+  for (const [i, f] of A.filas.entries()) {
+    const li = document.createElement('li');
+    const e = document.createElement('b'); e.textContent = `P${i + 1} · ${f.p.eje}`;
+    const x = document.createElement('span'); x.textContent = f.txt;
+    li.append(e, x); ol.appendChild(li);
+    sfx('whoosh', .25);
+    await dormir(1500, t);
+  }
+  con.textContent = 'Conclusión: ' + A.concl; con.classList.add(A.salva ? 'bien' : 'mal');
+  sfx(A.salva ? 'acierto' : 'golpe_malo', .5);
+  await dormir(3200, t);
+  Escena.pose('ramiro', A.salva ? 'exige' : 'esceptico');
+  await Voz.hablar(A.salva ? 'ramiro_si' : 'ramiro_no', t);
+  Sub.ocultar();
+  const el = finalPorAnalisis(A.salva);
   estado.decision = el; registrar('dec', el, null); pintarHud();
-  marcarOpciones(el, -1); sfx('whoosh', .5);
-  await dormir(1100, t);
-  ver('#votacion', false); chip(null);
+  await esperarAvance(t, 'Ver qué pasa con el hospital →');
+  ver(caja, false); ver('#escena', false); chip(null);
   await verFinal(el, t);
   if (estado.alFinal) await peritaje(t);
   await pantallaFinal(t);
@@ -1162,8 +1198,8 @@ async function pantallaFinal(t) {
   if (estado.decision !== null) {
     const o = D.decision.opciones[estado.decision], li = document.createElement('li');
     li.innerHTML = '<span class="m d">★</span>';
-    const d = document.createElement('div'); d.textContent = 'Decisión final · ' + o.txt;
-    const s = document.createElement('small'); s.textContent = 'Final ' + o.final + (o.final === 'A' ? ': el hospital se asienta' : ': el hospital sigue en pie'); d.appendChild(s);
+    const d = document.createElement('div'); d.textContent = 'La reunión · ' + (o.final === 'B' ? 'Don Ramiro aprobó el SCPTu' : 'Don Ramiro se quedó con el SPT de siempre');
+    const s = document.createElement('small'); s.textContent = 'Final ' + o.final + (o.final === 'A' ? ': el hospital se asienta' : ': el hospital sigue en pie') + ` · para salvarlo, el análisis debía unir ${nombresClave()}`; d.appendChild(s);
     li.appendChild(d); ol.appendChild(li);
   }
   const otro = D.decision.opciones.findIndex((o, k) => k !== estado.decision);
