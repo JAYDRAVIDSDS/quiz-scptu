@@ -43,11 +43,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #escena .rot.agua{background:var(--blu)}
 @keyframes aparecer{from{opacity:0;transform:translate(-50%,-30%)}to{opacity:1;transform:translate(-50%,-50%)}}
 /* esquema 2D de cada pregunta */
-#esquema{position:absolute;right:2cqw;top:15cqh;width:38cqw;background:#fbfaf6;color:#1a2330;border-radius:.9cqw;box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.5);padding:.55cqw .7cqw .45cqw}
+#esquema{position:absolute;right:2cqw;top:13.5cqh;width:34.5cqw;background:#fbfaf6;color:#1a2330;border-radius:.9cqw;box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.5);padding:.55cqw .7cqw .45cqw}
 #esquema.peq{width:29cqw}
 #esquema h4{margin:0 0 .3cqw;font:600 1.15cqw/1.2 Fredoka,sans-serif;display:flex;justify-content:space-between;align-items:baseline}
 #esquema h4 small{font:700 .8cqw/1 Nunito,sans-serif;color:#6b7785}
 #esquema svg{display:block;width:100%;height:auto;border-radius:.5cqw}
+#esquema .ctx{background:#eef4fb;border-left:.35cqw solid var(--yel);border-radius:.4cqw;padding:.35cqw .6cqw;margin-bottom:.4cqw}
+#esquema .ctx:empty{display:none}
+#esquema .ctx p{margin:0;font:600 .92cqw/1.35 Nunito,sans-serif;color:#26313d}
+#esquema .ctx p+p{margin-top:.2cqw}
+#esquema .ctx b{color:#1f5fa8}
 #esquema svg text{font-family:Nunito,sans-serif}
 #esquema .resp{display:none}
 #esquema.resuelto .resp{display:inline}
@@ -249,13 +254,13 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="pista" class="anim oculto">Arrastra para girar · rueda para acercar</div>
 
   <div id="escena" class="capa anim oculto"><div class="plano"><div class="fondo"></div><img class="monitor" alt="" hidden><div class="rotulos"></div></div><div class="pers"></div><div class="vinieta"></div></div>
-  <div id="esquema" class="anim oculto" aria-label="Esquema del problema"><h4>Esquema del problema <small>no está a escala</small></h4><div class="svg"></div></div>
+  <div id="esquema" class="anim oculto" aria-label="Esquema del problema"><h4>Esquema del problema <small>no está a escala</small></h4><div class="ctx"></div><div class="svg"></div></div>
   <div id="video" class="capa anim oculto"><video playsinline preload="auto"></video></div>
 
   <div id="sub" class="anim oculto" aria-live="polite"><span class="nom"></span><div class="txt"></div></div>
   <div id="porque" class="anim oculto"></div>
   <div id="votacion" class="anim oculto"><div class="enun"></div><div class="ops"></div><div class="aviso"></div></div>
-  <div id="analisis" class="anim oculto"><h4>Análisis del grupo</h4><div class="regla">Cada respuesta es una conclusión del equipo. Para salvar el hospital, el análisis tiene que detectar el peligro del lote.</div><ol></ol><div class="concl"></div></div>
+  <div id="analisis" class="anim oculto"><h4>Análisis del grupo</h4><div class="regla">Cada respuesta es una conclusión sobre el sondeo de prueba. Si el análisis detecta el peligro, el resto del lote se explora con SCPTu; si no, con el SPT de siempre.</div><ol></ol><div class="concl"></div></div>
   <div id="chipP" class="anim oculto"><span class="n"></span><b></b></div>
   <div id="avance" class="anim oculto"></div>
 

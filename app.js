@@ -309,6 +309,12 @@ const Esquema = (() => {
     mostrar(n) {
       const e = $('#esquema');
       if (!Q[n]) { ver(e, false); return false; }
+      const p = D.preguntas.find(x => x.id === n), c = $('.ctx', e);
+      c.innerHTML = '';
+      if (p && p.contexto) for (const [et, k] of [['En campo:', 'campo'], ['En el SCPTu:', 'scptu']]) {
+        const d = document.createElement('p'), b = document.createElement('b');
+        b.textContent = et + ' '; d.append(b, document.createTextNode(p.contexto[k])); c.appendChild(d);
+      }
       $('.svg', e).innerHTML = `<svg viewBox="0 0 400 260" role="img" aria-label="Esquema de la pregunta ${n}">${Q[n]()}</svg>`;
       e.classList.remove('resuelto'); e.classList.toggle('peq', n === 3); ver(e);
       return true;
@@ -980,6 +986,7 @@ async function probarRutas() {
     await fila(s, `Frases de espera de ${p.quien}`, Promise.resolve(linea('espera1_' + p.quien) && linea('espera2_' + p.quien)));
     await fila(s, 'Vista 3D «' + p.vista + '»', Promise.resolve(!!VISTAS[p.vista]));
     await fila(s, 'Esquema del problema', Promise.resolve(Esquema.existe(p.id)));
+    await fila(s, 'Contexto «En campo / En el SCPTu»', Promise.resolve(!!(p.contexto && p.contexto.campo && p.contexto.scptu)));
     await fila(s, `Frase «anotado» (modo resultados al final)`, Promise.resolve(linea('anotado' + p.id)));
     for (let k = 0; k < p.opciones.length; k++) await fila(s, `Segmento opción ${LETRAS[k]} (texto y porqué)`, Promise.resolve(!!p.opciones[k] && !!p.por_que[k]));
     await fila(s, 'Respuesta correcta válida', Promise.resolve(p.correcta >= 0 && p.correcta < p.opciones.length));
@@ -1034,7 +1041,7 @@ async function intro(t) {
   // 3) el lote en 3D: dónde va el hospital y qué hay debajo
   ver('#escena', false);
   if (E3.ok) E3.vista('general', { descenso: true });
-  titulo3d('El lote en 3D', 'Caso hipotético: el hospital va aquí y el cono explora el suelo de abajo');
+  titulo3d('El sondeo de prueba', 'Laura ya hizo un SCPTu de prueba en el lote: con sus respuestas, ustedes lo analizan');
   Registro.mostrar('general'); ver('#pista');
   if (!E3.ok) Registro.dibujar('general', 30, true);
   await dormir(1500, t);
@@ -1132,9 +1139,9 @@ function analisis() {
   });
   const claves = filas.filter(f => f.p.clave), falla = claves.find(f => !f.ok);
   let concl;
-  if (!falla) concl = 'El lente de 6,2 m está saturado y puede licuarse, y solo el piezocono lo encuentra: se contrata el SCPTu y se mejora el suelo.';
-  else if (falla.p.eje === 'Exploración') concl = 'No se ve por qué pagar el cono: se hace el estudio barato de siempre, con SPT cada 1,5 m.';
-  else concl = 'El análisis no ve riesgo de licuación: no hay razón para pagar más, y se hace el SPT de siempre.';
+  if (!falla) concl = 'El lente de 6,2 m está saturado y puede licuarse, y solo un registro continuo lo encuentra: se explora todo el lote con SCPTu y se mejora el suelo.';
+  else if (falla.p.eje === 'Exploración') concl = 'No se ve por qué pagar el cono: el resto del lote se explora con el SPT de siempre, cada 1,5 m.';
+  else concl = 'El análisis no ve riesgo de licuación: no hay razón para pagar más, y el resto del lote se explora con el SPT de siempre.';
   return { filas, salva: !falla, concl };
 }
 const finalPorAnalisis = salva => D.decision.opciones.findIndex(o => o.final === (salva ? 'B' : 'A'));
