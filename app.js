@@ -21,7 +21,9 @@ function espera(registrar) {
 async function dormir(ms, t) { await espera(fin => setTimeout(fin, ms)); chk(t); }
 
 const estado = { idx: -1, respuestas: {}, decision: null, finales: new Set(), visitados: new Set(), ruta: [], voto: null, avanzar: null, saltarVideo: null, mapa: false, alFinal: true, revelados: new Set() };
-try { if (localStorage.getItem('scptu_modo') === 'cada') estado.alFinal = false; } catch {}
+const DEV = new URLSearchParams(location.search).has('dev') || location.hash === '#dev';
+document.documentElement.classList.toggle('dev', DEV);
+if (DEV) { try { if (localStorage.getItem('scptu_modo') === 'cada') estado.alFinal = false; } catch {} }
 
 // ------------------------------------------------------------------ sonido
 const Sonido = {
@@ -1251,13 +1253,17 @@ function ponerModo(alFinal) {
   try { localStorage.setItem('scptu_modo', alFinal ? 'final' : 'cada'); } catch {}
   for (const [id, on] of [['#mFinal', alFinal], ['#mCada', !alFinal]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-checked', on); }
   $('#paso4').innerHTML = alFinal
-    ? 'Las respuestas <b>no se revelan</b> en el momento: como en una obra real, todo se sabe al final, en el <b>peritaje</b>, con una vista 3D por pregunta.'
+    ? 'Las respuestas <b>no se revelan</b> en el momento: como en una obra real, todo se sabe al final.'
     : 'Después de cada respuesta, una <b>vista 3D</b> explica el porqué; se puede girar con el mouse.';
   pintarHud();
 }
 $('#mFinal').onclick = () => ponerModo(true);
 $('#mCada').onclick = () => ponerModo(false);
 ponerModo(estado.alFinal);
+function verReglas(si) { ver('#reglasV', si); if (si) $('#bCerrarReglas').focus({ preventScroll: true }); }
+$('#bReglas').onclick = () => verReglas(true);
+$('#bCerrarReglas').onclick = () => verReglas(false);
+$('#reglasV').addEventListener('click', e => { if (e.target.id === 'reglasV') verReglas(false); });
 $('#bEmpezar').onclick = () => { Voz.cargar(); reiniciar(); };
 $('#bVerMapa').onclick = () => Mapa.abrir();
 $('#bMapa').onclick = () => Mapa.alternar();
@@ -1272,7 +1278,8 @@ $('#bOtro').onclick = () => {
   correr(async t => { await verFinal(k, t); await pantallaFinal(t); });
 };
 addEventListener('keydown', e => {
-  if (e.key === 'Tab') { e.preventDefault(); Mapa.alternar(); return; }
+  if (!$('#reglasV').classList.contains('oculto')) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); verReglas(false); } return; }
+  if (e.key === 'Tab') { if (DEV) { e.preventDefault(); Mapa.alternar(); } return; }
   if (estado.mapa) { if (e.key === 'Escape') Mapa.cerrar(); return; }
   const k = e.key.toLowerCase();
   if (estado.voto) {

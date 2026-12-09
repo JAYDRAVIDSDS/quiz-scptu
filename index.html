@@ -158,14 +158,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 #inicio h1 b{color:var(--yel)}
 #inicio .norma{font:700 1.15cqw/1.4 Nunito,sans-serif;color:#cfd8e2;margin:1.2cqh 0 3cqh}
 #inicio h2{margin:0 0 1cqh;font:600 1.7cqw/1.1 Fredoka,sans-serif}
-#inicio .pasos{list-style:none;counter-reset:p;margin:0 0 3cqh;padding:0;display:grid;gap:1.1cqh}
-#inicio .pasos li{counter-increment:p;position:relative;padding-left:3.4cqw;min-height:2.4cqw;display:block;font:600 1.3cqw/1.85cqw Nunito,sans-serif;color:#e8edf2}
-#inicio .pasos li::before{content:counter(p);position:absolute;left:0;top:-.15cqw;width:2.3cqw;height:2.3cqw;border-radius:50%;background:var(--yel);color:#1b1b1b;display:grid;place-items:center;font:700 1.2cqw/1 Fredoka,sans-serif}
-#inicio .pasos b{color:#fff}
+.pasos{list-style:none;counter-reset:p;margin:0 0 2.4cqh;padding:0;display:grid;gap:1.3cqh}
+.pasos li{counter-increment:p;position:relative;padding-left:3.4cqw;min-height:2.4cqw;display:block;font:600 1.3cqw/1.85cqw Nunito,sans-serif;color:#e8edf2}
+.pasos li::before{content:counter(p);position:absolute;left:0;top:-.15cqw;width:2.3cqw;height:2.3cqw;border-radius:50%;background:var(--yel);color:#1b1b1b;display:grid;place-items:center;font:700 1.2cqw/1 Fredoka,sans-serif}
+.pasos b{color:#fff}
 #inicio .reglas{font:600 1.02cqw/1.6 Nunito,sans-serif;color:var(--muted);margin-top:2.6cqh;max-width:50cqw}
-#inicio .reglas kbd,#inicio .pasos kbd,#final kbd{font:800 .95cqw/1 Nunito,sans-serif;background:rgba(255,255,255,.14);border-radius:.3cqw;padding:.15cqw .4cqw}
-#inicio .acc{display:flex;gap:1cqw;flex-wrap:wrap}
-#inicio .pasos{margin-bottom:2cqh}
+#inicio .reglas kbd,.pasos kbd,#reglasV kbd,#final kbd{font:800 .95cqw/1 Nunito,sans-serif;background:rgba(255,255,255,.14);border-radius:.3cqw;padding:.15cqw .4cqw}
+#inicio .acc,#reglasV .acc{display:flex;gap:1cqw;flex-wrap:wrap}
+#inicio .gancho{font:600 1.55cqw/1.45 Nunito,sans-serif;color:#e8edf2;margin:0 0 3.4cqh;max-width:44cqw}
+#reglasV{display:grid;place-items:center;background:rgba(5,8,12,.82);z-index:5}
+#reglasV .caja{width:min(62cqw,100%);background:#111a24;border:.15cqw solid rgba(255,255,255,.12);border-radius:1.2cqw;padding:2.4cqw 2.8cqw;box-shadow:0 1.6cqw 4cqw rgba(0,0,0,.6)}
+#reglasV h2{margin:0 0 2cqh;font:600 2.2cqw/1.1 Fredoka,sans-serif;color:var(--yel)}
+#reglasV .teclas{font:700 1.1cqw/1.6 Nunito,sans-serif;color:var(--muted);margin-bottom:2.4cqh}
+:root:not(.dev) .dev{display:none!important}
 #inicio .modo{display:flex;align-items:center;gap:.6cqw;margin:0 0 2.2cqh;font:800 1.1cqw/1 Nunito,sans-serif;color:var(--muted)}
 #inicio .modo button{border:.15cqw solid rgba(255,255,255,.3);background:transparent;border-radius:2cqw;padding:.55cqw 1.1cqw;font:700 1.1cqw/1 Nunito,sans-serif;color:#e8edf2}
 #inicio .modo button.on{background:var(--yel);border-color:var(--yel);color:#1b1b1b}
@@ -258,7 +263,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="marca">Ensayo de piezocono sísmico <b>SCPTu</b></div>
     <div id="pips"></div>
     <div class="der"><span class="chip" id="aciertos">Aciertos 0</span>
-      <button class="ico" id="bMapa" title="Mapa de decisiones (Tab)" aria-label="Mapa de decisiones"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7 6.5c5 0 5 5.5 10 5.5M7 17.5c5 0 5-5.5 10-5.5"/></svg></button>
+      <button class="ico dev" id="bMapa" title="Mapa de decisiones (Tab)" aria-label="Mapa de decisiones"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7 6.5c5 0 5 5.5 10 5.5M7 17.5c5 0 5-5.5 10-5.5"/></svg></button>
       <button class="ico" id="bSon" title="Sonido (M)" aria-label="Activar o silenciar sonido"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="ondas" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
       <button class="ico" id="bPant" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -268,22 +273,28 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="kicker">Mecánica de Suelos · Grupo 9</div>
     <h1>Ensayo de piezocono sísmico <b>(SCPTu)</b></h1>
     <div class="norma">Penetración de cono con medición de presión de poros y onda de corte · ASTM D5778 y D7400</div>
-    <h2>Cómo se juega</h2>
+    <p class="gancho">Un hospital junto al río, un suelo que no se ve y cinco preguntas para descubrir qué hay debajo.</p>
+    <div class="modo dev" role="radiogroup" aria-label="Cuándo se ven los resultados"><span>Resultados:</span><button type="button" id="mFinal" role="radio" aria-checked="true" class="on">Al final, como en la vida real</button><button type="button" id="mCada" role="radio" aria-checked="false">En cada pregunta</button></div>
+    <div class="acc"><button class="btn" id="bEmpezar">Empezar</button><button class="btn sec" id="bReglas">Reglas</button><button class="btn sec dev" id="bVerMapa">Mapa de decisiones</button></div>
+    <div class="reglas">Universidad Nacional de Colombia · 2026-2 · Caso hipotético con fines académicos<span class="dev"> · versión de desarrollador</span></div>
+  </div></div>
+  <div id="reglasV" class="capa anim oculto" role="dialog" aria-modal="true" aria-labelledby="tReglas"><div class="caja">
+    <h2 id="tReglas">Reglas</h2>
     <ol class="pasos">
       <li>Escuchen a cada personaje: hay <b>5 preguntas</b> y cada una tiene 3 opciones.</li>
       <li>Voten a mano alzada por A, B o C. <b>No hay límite de tiempo</b>, pero si se demoran, el personaje los va a apurar.</li>
       <li>Quien presenta marca la opción ganadora con el mouse o con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</li>
-      <li id="paso4">Las respuestas <b>no se revelan</b> en el momento: como en una obra real, todo se sabe al final, en el <b>peritaje</b>, con una vista 3D por pregunta.</li>
-      <li>Con sus respuestas se arma el <b>análisis del suelo</b> que Laura le presenta al gerente. Si el análisis detecta el peligro, el hospital se salva; si no, se hace el estudio barato. Hay <b>dos finales</b>.</li>
+      <li id="paso4">Las respuestas <b>no se revelan</b> en el momento: como en una obra real, todo se sabe al final.</li>
+      <li>Con sus respuestas se arma el <b>análisis del suelo</b> que Laura le presenta al gerente. De ese análisis depende lo que le pase al hospital: hay <b>dos finales</b>.</li>
+      <li>Al final viene el <b>peritaje</b>: cada pregunta se explica con un esquema y una vista 3D que se puede girar con el mouse.</li>
     </ol>
-    <div class="modo" role="radiogroup" aria-label="Cuándo se ven los resultados"><span>Resultados:</span><button type="button" id="mFinal" role="radio" aria-checked="true" class="on">Al final, como en la vida real</button><button type="button" id="mCada" role="radio" aria-checked="false">En cada pregunta</button></div>
-    <div class="acc"><button class="btn" id="bEmpezar">Empezar</button><button class="btn sec" id="bVerMapa">Ver el mapa de decisiones</button></div>
-    <div class="reglas"><kbd>→</kbd> salta o avanza · <kbd>Tab</kbd> mapa · <kbd>F</kbd> pantalla completa · <kbd>M</kbd> sonido<br>Universidad Nacional de Colombia · 2026-2 · Caso hipotético con fines académicos</div>
+    <div class="teclas"><kbd>→</kbd> salta una línea o avanza · <kbd>F</kbd> pantalla completa · <kbd>M</kbd> sonido<span class="dev"> · <kbd>Tab</kbd> mapa de decisiones</span></div>
+    <div class="acc"><button class="btn" id="bCerrarReglas" type="button">Entendido</button></div>
   </div></div>
 
   <div id="final" class="capa anim oculto"><div class="fondo"></div><div class="elenco"></div><div class="in">
     <div class="punt"><div class="g"></div><p></p></div>
-    <div><ol></ol><div class="acc"><button class="btn" id="bOtro">Ver el otro final</button><button class="btn sec" id="bMapa2">Mapa de decisiones</button><button class="btn sec" id="bOtraVez">Jugar otra vez</button></div></div>
+    <div><ol></ol><div class="acc"><button class="btn" id="bOtro">Ver el otro final</button><button class="btn sec dev" id="bMapa2">Mapa de decisiones</button><button class="btn sec" id="bOtraVez">Jugar otra vez</button></div></div>
   </div></div>
 
   <div id="mapa" class="capa anim oculto">
