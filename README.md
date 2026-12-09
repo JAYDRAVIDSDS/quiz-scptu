@@ -2,7 +2,7 @@
 
 Mecánica de Suelos · Grupo 9 · Universidad Nacional de Colombia · 2026-2
 
-Quiz de 5 preguntas sobre el piezocono sísmico (SCPTu) con vistas 3D del subsuelo, esquemas por pregunta, un peritaje final y dos finales en video según la decisión del grupo (¿SPT o SCPTu?).
+Quiz de 5 preguntas sobre el piezocono sísmico (SCPTu) con vistas 3D del subsuelo, esquemas por pregunta, un peritaje final y dos finales en video que dependen del análisis del suelo que arman las respuestas del grupo.
 
 **Abrir la página:** https://jaydravidsds.github.io/quiz-scptu/
 
