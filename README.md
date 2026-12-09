@@ -1,0 +1,16 @@
+# Ensayo de piezocono sísmico (SCPTu) · quiz interactivo
+
+Mecánica de Suelos · Grupo 9 · Universidad Nacional de Colombia · 2026-2
+
+Quiz de 5 preguntas sobre el piezocono sísmico (SCPTu) con vistas 3D del subsuelo, esquemas por pregunta, un peritaje final y dos finales en video según la decisión del grupo (¿SPT o SCPTu?).
+
+**Abrir la página:** https://jaydravidsds.github.io/quiz-scptu/
+
+## Cómo se usa en clase
+
+- Pantalla completa con <kbd>F</kbd>; sonido con <kbd>M</kbd>.
+- El grupo vota a mano alzada y quien presenta marca la opción con el mouse o con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.
+- <kbd>→</kbd> salta una línea o avanza; <kbd>Tab</kbd> abre el mapa de decisiones (ahí también está «Probar todas las rutas»).
+- En la portada se elige si los resultados se ven al final (peritaje) o en cada pregunta.
+
+Caso hipotético con fines académicos. Las vistas 3D usan Three.js desde un CDN, así que se necesita internet.
