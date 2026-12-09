@@ -38,6 +38,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #escena .p.espejo.habla{animation:hablarE .32s ease-in-out infinite alternate}
 #escena .vinieta{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
 #escena .rotulos{position:absolute;inset:0}
+/* mesa de reunión (vista de frente): tapa ovalada de madera con botones de juguete */
+#escena .mesa{display:none;position:absolute;left:19%;right:19%;bottom:-11cqh;height:33cqh;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.22) 0 .5cqw,transparent .55cqw) 0 0/3.2cqw 3.2cqw,
+  radial-gradient(ellipse at 50% 35%,#b07d47 0%,#8a5a2e 55%,#5e3b1c 100%);
+  box-shadow:inset 0 .8cqh 0 rgba(255,220,170,.35),inset 0 -2cqh 3cqh rgba(0,0,0,.3),0 1.8cqh 0 #3f2712,0 -1cqh 3cqh rgba(0,0,0,.35);bottom:-9cqh}
+#escena.con-mesa .mesa{display:block}
 #escena .rot{position:absolute;transform:translate(-50%,-50%);font:800 1.35cqw/1.2 Nunito,sans-serif;color:#fff;background:rgba(8,12,18,.78);padding:.35cqw .9cqw;border-radius:2cqw;white-space:nowrap;box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.4);animation:aparecer .6s ease both}
 #escena .rot.amarilla{background:var(--yel);color:#1b1b1b}
 #escena .rot.agua{background:var(--blu)}
@@ -223,7 +229,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #mapa text.umbral{fill:#cfd8e2;font:800 13px Nunito,sans-serif}
 #mapa text.umbral.en{fill:var(--yel)}
 /* reunión: el análisis que arma el grupo con sus respuestas */
-#analisis{position:absolute;left:50%;top:14cqh;transform:translateX(-50%);width:62cqw;background:rgba(250,250,247,.97);color:#1a2330;border-radius:1cqw;padding:1.1cqw 1.6cqw 1.2cqw;box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.5)}
+#analisis{position:absolute;left:50%;top:15cqh;transform:translateX(-50%);width:55cqw;background:rgba(250,250,247,.97);color:#1a2330;border-radius:1cqw;padding:1.1cqw 1.6cqw 1.2cqw;box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.5)}
 #analisis h4{margin:0 0 .2cqw;font:600 1.6cqw/1.2 Fredoka,sans-serif}
 #analisis .regla{font:700 .95cqw/1.3 Nunito,sans-serif;color:#5d6977;margin-bottom:.7cqw}
 #analisis ol{list-style:none;margin:0;padding:0;display:grid;gap:.45cqw}
@@ -253,7 +259,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="tarjetaVs" class="anim oculto"></div>
   <div id="pista" class="anim oculto">Arrastra para girar · rueda para acercar</div>
 
-  <div id="escena" class="capa anim oculto"><div class="plano"><div class="fondo"></div><img class="monitor" alt="" hidden><div class="rotulos"></div></div><div class="pers"></div><div class="vinieta"></div></div>
+  <div id="escena" class="capa anim oculto"><div class="plano"><div class="fondo"></div><img class="monitor" alt="" hidden><div class="rotulos"></div></div><div class="pers"></div><div class="mesa"></div><div class="vinieta"></div></div>
   <div id="esquema" class="anim oculto" aria-label="Esquema del problema"><h4>Esquema del problema <small>no está a escala</small></h4><div class="ctx"></div><div class="svg"></div></div>
   <div id="video" class="capa anim oculto"><video playsinline preload="auto"></video></div>
 

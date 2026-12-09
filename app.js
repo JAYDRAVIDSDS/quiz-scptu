@@ -158,8 +158,9 @@ const Voz = (() => {
 // ------------------------------------------------------------------ escena ilustrada (2.5D)
 const Escena = {
   els: {},
-  montar(fondo, personas, monitor, rotulos = []) {
+  montar(fondo, personas, monitor, rotulos = [], { mesa = false } = {}) {
     const e = $('#escena');
+    e.classList.toggle('con-mesa', mesa);
     $('.fondo', e).style.backgroundImage = `url(img/${fondo}.webp)`;
     const rc = $('.rotulos', e);
     rc.innerHTML = '';
@@ -1152,7 +1153,11 @@ const nombresClave = () => D.preguntas.map((p, i) => p.clave ? 'P' + (i + 1) : n
 async function decision(t) {
   const N = D.preguntas.length, A = analisis();
   estado.idx = N; estado.visitados.add('dec'); pintarHud(); limpiar3D();
-  Escena.montar('F5_oficina', [{ quien: 'laura', pose: 'explica', x: 12 }, { quien: 'ramiro', pose: 'esceptico', x: 88 }]);
+  // mesa redonda: Laura y Andrés exponen junto a la pantalla; Don Ramiro y Martínez escuchan sentados a la mesa
+  Escena.montar('F5_oficina', [
+    { quien: 'ramiro', pose: 'esceptico', x: 37, alto: 42 }, { quien: 'martinez', pose: 'confiado', x: 63, alto: 42 },
+    { quien: 'laura', pose: 'senala', x: 11, alto: 64 }, { quien: 'andres', pose: 'senala', x: 89, alto: 64, espejo: true }
+  ], null, [], { mesa: true });
   chip('La reunión', '¿Convencen a Don Ramiro?');
   ver('#escena'); sfx('whoosh', .4);
   await dormir(700, t);
