@@ -1057,6 +1057,9 @@ async function pregunta(i, t) {
   await dormir(500, t);
   Esquema.mostrar(p.id);
   await dormir(400, t);
+  // el narrador lee el recuadro «En campo / En el SCPTu» (solo cuando ya tiene su audio grabado)
+  const ctx = D.lineas['ctx' + p.id];
+  if (ctx && ctx.mp3) { await Voz.hablar('ctx' + p.id, t); Sub.ocultar(); await dormir(300, t); }
   await Voz.hablar(p.linea, t);
   Sub.ocultar();
   const el = await votar(p.enunciado, p.opciones.map(txt => ({ txt })), t, { quien: p.quien });
