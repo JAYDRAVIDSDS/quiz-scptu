@@ -120,9 +120,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes entraIzq{0%{transform:translateX(-60cqw)}20%{transform:translateX(-46cqw) translateY(-4cqh)}40%{transform:translateX(-31cqw)}60%{transform:translateX(-17cqw) translateY(-3cqh)}80%{transform:translateX(-5cqw) scale(1.04,.95)}100%{transform:none}}
 @keyframes entraDer{0%{transform:translateX(60cqw)}20%{transform:translateX(46cqw) translateY(-4cqh)}40%{transform:translateX(31cqw)}60%{transform:translateX(17cqw) translateY(-3cqh)}80%{transform:translateX(5cqw) scale(1.04,.95)}100%{transform:none}}
 /* sello «Pregunta N de 5» y entrada de las preguntas */
-#escena .sello{position:absolute;left:32%;top:40%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;text-align:center;background:var(--yel);color:#1b1b1b;border:.45cqw solid #1b1b1b;border-radius:1.4cqw;padding:1.1cqw 2.6cqw 1.3cqw;box-shadow:0 .7cqw 0 #1b1b1b,0 2cqw 4cqw rgba(0,0,0,.5)}
-#escena .sello small{display:block;font:800 1.5cqw/1 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.15em}
-#escena .sello b{display:block;font:700 3.6cqw/1.1 Fredoka,sans-serif;margin-top:.5cqw;max-width:46cqw;text-wrap:balance}
+#escena .sello{position:absolute;left:32%;top:23.5%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;text-align:center;background:var(--yel);color:#1b1b1b;border:.38cqw solid #1b1b1b;border-radius:1.2cqw;padding:.75cqw 2.2cqw .95cqw;box-shadow:0 .55cqw 0 #1b1b1b,0 2cqw 4cqw rgba(0,0,0,.5)}
+#escena .sello small{display:block;font:800 1.2cqw/1 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.15em}
+#escena .sello b{display:block;font:700 2.9cqw/1.1 Fredoka,sans-serif;margin-top:.35cqw;max-width:46cqw;white-space:nowrap;text-wrap:balance}
 #escena .sello.va{animation:sellar 2.3s cubic-bezier(.3,1.4,.5,1) .35s both}
 @keyframes sellar{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6) rotate(-10deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(.94) rotate(-3deg)}22%{transform:translate(-50%,-50%) scale(1.03) rotate(-3deg)}28%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-160%) scale(.7) rotate(-3deg)}}
 #votacion.entra .enun .w{display:inline-block;animation:palabra .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--k) * .045s)}
