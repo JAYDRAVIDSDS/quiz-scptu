@@ -32,10 +32,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 #escena .fondo{position:absolute;inset:0;background:center/cover no-repeat;filter:blur(.18cqw) saturate(1.08)}
 #escena .monitor{position:absolute;object-fit:contain;background:#fff;padding:.4cqw;border-radius:.3cqw}
 #escena .pers{position:absolute;inset:0}
-#escena .p{position:absolute;bottom:-1.5cqh;height:68cqh;transform:translateX(-50%);filter:drop-shadow(0 1.6cqh 1.2cqh rgba(0,0,0,.55));transition:transform .35s}
+/* cámara: se acerca un poco al que habla y se sacude con los golpes */
+#escena .camara{position:absolute;inset:0;transform-origin:var(--fx,50%) 62%;transition:transform 1.4s cubic-bezier(.45,0,.2,1)}
+#escena .camara.foco{transform:scale(1.075)}
+#escena .camara.sacude{animation:sacudirCam .55s linear}
+/* personajes: .p (lugar) > .ent (entrada) > .vida (respira y salta) > img (habla y cambia de pose) */
+#escena .p{position:absolute;bottom:-1.5cqh;height:68cqh;transform:translateX(-50%)}
 #escena .p.espejo{transform:translateX(-50%) scaleX(-1)}
-#escena .p.habla{animation:hablar .32s ease-in-out infinite alternate}
-#escena .p.espejo.habla{animation:hablarE .32s ease-in-out infinite alternate}
+#escena .p .ent,#escena .p .vida{height:100%}
+#escena .p .vida{transform-origin:50% 100%;animation:respirar var(--rd,3.6s) ease-in-out var(--rdl,0s) infinite alternate}
+#escena .p img{display:block;height:100%;width:auto;transform-origin:50% 100%;filter:drop-shadow(0 1.6cqh 1.2cqh rgba(0,0,0,.55))}
+#escena .p.habla img{animation:hablar .6s ease-in-out infinite}
+#escena .p img.pop{animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+#escena .p.salta .vida{animation:saltar .6s cubic-bezier(.3,0,.4,1) 2}
+#escena .p .ent.caer{animation:caer 1s cubic-bezier(.35,0,.3,1) var(--edl,0s) both}
+#escena .p .ent.izq{animation:entraIzq 1s ease-out var(--edl,0s) both}
+#escena .p .ent.der{animation:entraDer 1s ease-out var(--edl,0s) both}
+/* cortinilla de bloques al cambiar de escena */
+#escena .cortina{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column}
+#escena .cortina i{flex:1;transform:translateX(102%);background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.28) 0 .9cqw,rgba(0,0,0,.12) 1cqw,transparent 1.1cqw) 0 50%/4.4cqw 100%,var(--c)}
+#escena .cortina i:nth-child(1){--c:#f2b705}#escena .cortina i:nth-child(2){--c:#d0312d}#escena .cortina i:nth-child(3){--c:#1f5fa8}
+#escena .cortina i:nth-child(4){--c:#2e8b3e}#escena .cortina i:nth-child(5){--c:#f08a24}
+#escena .cortina.va i{animation:barrer .8s cubic-bezier(.6,0,.4,1) both}
+#escena .cortina.va i:nth-child(2){animation-delay:.05s}#escena .cortina.va i:nth-child(3){animation-delay:.1s}
+#escena .cortina.va i:nth-child(4){animation-delay:.15s}#escena .cortina.va i:nth-child(5){animation-delay:.2s}
 #escena .vinieta{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
 #escena .rotulos{position:absolute;inset:0}
 /* mesa de reunión (vista de frente): tapa ovalada de madera con botones de juguete */
@@ -67,9 +87,53 @@ button{font:inherit;color:inherit;cursor:pointer}
 #esquema .resp{display:none}
 #esquema.resuelto .resp{display:inline}
 #esquema.resuelto .preg{display:none}
+/* esquemas animados */
+#esquema .fluye{animation:fluir 1.4s linear infinite}
+#esquema .sube{transform-box:fill-box;transform-origin:50% 100%;animation:crece2 2.4s ease-out .8s both}
+#esquema .crece{transform-box:fill-box;transform-origin:50% 0;animation:crece2 2s cubic-bezier(.3,.6,.4,1) .3s both}
+#esquema .pt{transform-box:fill-box;transform-origin:center;animation:aparecePt .35s cubic-bezier(.3,1.6,.5,1) both}
+#esquema .traza{stroke-dasharray:1;stroke-dashoffset:1;animation:trazar 2.6s ease-out .2s forwards}
+#esquema .gota{transform-box:fill-box;transform-origin:center;animation:gota .9s ease-in-out infinite alternate}
+#esquema .onda{animation:onda 2.1s ease-out infinite}
+#esquema .martillo{transform-box:view-box;transform-origin:138px 72px;animation:martillo 2.1s ease-in-out infinite}
+#esquema .sismo{animation:sismoSube .7s ease-in-out infinite alternate}
+#esquema .tiembla{animation:temblar 2.4s linear infinite}
+#esquema .licua{animation:licuar .9s ease-in-out infinite alternate}
+#esquema .inclina{transform-box:view-box;animation:inclinar 1.8s cubic-bezier(.5,0,.5,1.3) .5s both}
+@keyframes fluir{to{stroke-dashoffset:-20}}
+@keyframes crece2{from{transform:scaleY(.04)}to{transform:none}}
+@keyframes aparecePt{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+@keyframes trazar{to{stroke-dashoffset:0}}
+@keyframes gota{from{transform:scale(.6);opacity:.55}to{transform:scale(1.3);opacity:1}}
+@keyframes onda{0%{opacity:0;stroke-dashoffset:0}20%{opacity:1}100%{opacity:0;stroke-dashoffset:-33}}
+@keyframes martillo{0%,50%,100%{transform:rotate(-26deg)}66%{transform:rotate(5deg)}74%{transform:none}}
+@keyframes sismoSube{from{transform:translateY(5px)}to{transform:translateY(-4px)}}
+@keyframes temblar{0%,55%,100%{transform:none}60%,70%,80%{transform:translateX(-1.6px)}65%,75%,85%{transform:translateX(1.6px)}}
+@keyframes licuar{from{opacity:.45}to{opacity:.95}}
+@keyframes inclinar{from{transform:translate(0,-6px) rotate(5deg)}to{transform:none}}
 @keyframes acercar{from{transform:scale(1)}to{transform:scale(1.06)}}
-@keyframes hablar{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-1.1cqh)}}
-@keyframes hablarE{from{transform:translateX(-50%) scaleX(-1) translateY(0)}to{transform:translateX(-50%) scaleX(-1) translateY(-1.1cqh)}}
+@keyframes respirar{from{transform:scaleY(1) rotate(-.6deg)}to{transform:scaleY(1.016) rotate(.6deg)}}
+@keyframes hablar{0%,100%{transform:none}25%{transform:translateY(-1.6cqh) rotate(-1.5deg) scale(1.015,.99)}50%{transform:translateY(-.3cqh) rotate(.7deg) scale(.99,1.015)}75%{transform:translateY(-1.1cqh) rotate(1.3deg)}}
+@keyframes pop{0%{transform:scale(.9,1.08)}55%{transform:scale(1.06,.95)}100%{transform:none}}
+@keyframes saltar{0%,100%{transform:none}15%{transform:scale(1.05,.93)}50%{transform:translateY(-5.5cqh) scale(.97,1.04)}85%{transform:scale(1.04,.95)}}
+@keyframes caer{0%{transform:translateY(-115cqh)}58%{transform:translateY(0) scale(1.07,.9)}74%{transform:translateY(-3cqh) scale(.98,1.03)}88%{transform:translateY(0) scale(1.02,.97)}100%{transform:none}}
+@keyframes entraIzq{0%{transform:translateX(-60cqw)}20%{transform:translateX(-46cqw) translateY(-4cqh)}40%{transform:translateX(-31cqw)}60%{transform:translateX(-17cqw) translateY(-3cqh)}80%{transform:translateX(-5cqw) scale(1.04,.95)}100%{transform:none}}
+@keyframes entraDer{0%{transform:translateX(60cqw)}20%{transform:translateX(46cqw) translateY(-4cqh)}40%{transform:translateX(31cqw)}60%{transform:translateX(17cqw) translateY(-3cqh)}80%{transform:translateX(5cqw) scale(1.04,.95)}100%{transform:none}}
+/* sello «Pregunta N de 5» y entrada de las preguntas */
+#escena .sello{position:absolute;left:32%;top:40%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;text-align:center;background:var(--yel);color:#1b1b1b;border:.45cqw solid #1b1b1b;border-radius:1.4cqw;padding:1.1cqw 2.6cqw 1.3cqw;box-shadow:0 .7cqw 0 #1b1b1b,0 2cqw 4cqw rgba(0,0,0,.5)}
+#escena .sello small{display:block;font:800 1.5cqw/1 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.15em}
+#escena .sello b{display:block;font:700 3.6cqw/1.1 Fredoka,sans-serif;margin-top:.5cqw;max-width:46cqw;text-wrap:balance}
+#escena .sello.va{animation:sellar 2.3s cubic-bezier(.3,1.4,.5,1) .35s both}
+@keyframes sellar{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6) rotate(-10deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(.94) rotate(-3deg)}22%{transform:translate(-50%,-50%) scale(1.03) rotate(-3deg)}28%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-160%) scale(.7) rotate(-3deg)}}
+#votacion.entra .enun .w{display:inline-block;animation:palabra .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--k) * .045s)}
+#votacion.entra .op{animation:ficha .75s cubic-bezier(.3,1.25,.5,1) backwards;animation-delay:calc(var(--d) + var(--k) * .2s)}
+#votacion.entra .op .l{animation:girarLetra .7s ease-out backwards;animation-delay:calc(var(--d) + var(--k) * .2s + .5s)}
+#votacion.entra .aviso{animation:aparecer2 .45s ease backwards;animation-delay:calc(var(--d) + .8s)}
+@keyframes palabra{from{opacity:0;transform:translateY(.8em) scale(.4) rotate(-10deg)}to{opacity:1;transform:none}}
+@keyframes ficha{0%{opacity:0;transform:translateY(-34cqh) rotate(-5deg) scale(.85)}55%{opacity:1;transform:translateY(0) rotate(0) scale(1.05,.9)}75%{transform:translateY(-1.4cqh) scale(.98,1.03)}100%{transform:none}}
+@keyframes girarLetra{0%{transform:none}50%{transform:rotateY(180deg) scale(1.3)}100%{transform:rotateY(360deg)}}
+@keyframes barrer{from{transform:translateX(0)}to{transform:translateX(102%)}}
+@keyframes sacudirCam{15%{transform:translate(-.9cqw,.5cqh)}30%{transform:translate(.8cqw,-.6cqh)}45%{transform:translate(-.6cqw,.4cqh)}60%{transform:translate(.5cqw,-.3cqh)}80%{transform:translate(-.25cqw,.15cqh)}}
 
 /* etiquetas 3D */
 #etiquetas .et{opacity:0;position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 1.05cqw/1.2 Nunito,sans-serif;color:#fff;background:rgba(8,12,18,.72);padding:.25cqw .6cqw;border-radius:.4cqw;pointer-events:none;transition:opacity .3s}
@@ -255,7 +319,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #prueba td,#prueba th{border-bottom:1px solid #d6d6d0;padding:.25cqw .5cqw;text-align:left}
 #prueba .ok{color:#137a3c;font-weight:800}#prueba .x{color:#b3161b;font-weight:800}
 #cargando{display:grid;place-items:center;font:700 1.6cqw/1 Fredoka,sans-serif;color:var(--muted);background:var(--stage)}
-@media (prefers-reduced-motion:reduce){#escena .plano,#escena .p.habla,#escena .p.espejo.habla{animation:none}}
+@media (prefers-reduced-motion:reduce){#esquema svg *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#escena .plano,#escena .p *,#escena .camara,#escena .cortina i{animation:none!important;transition:none!important}#escena .cortina{display:none}#votacion.entra *,#escena .sello{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -268,7 +333,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="tarjetaVs" class="anim oculto"></div>
   <div id="pista" class="anim oculto">Arrastra para girar · rueda para acercar</div>
 
-  <div id="escena" class="capa anim oculto"><div class="plano"><div class="fondo"></div><img class="monitor" alt="" hidden><div class="rotulos"></div></div><div class="pers"></div><div class="mesa"></div><div class="vinieta"></div></div>
+  <div id="escena" class="capa anim oculto"><div class="camara"><div class="plano"><div class="fondo"></div><img class="monitor" alt="" hidden><div class="rotulos"></div></div><div class="pers"></div><div class="mesa"></div></div><div class="vinieta"></div><div class="cortina"><i></i><i></i><i></i><i></i><i></i></div><div class="sello"><small></small><b></b></div></div>
   <div id="esquema" class="anim oculto" aria-label="Esquema del problema"><h4>Esquema del problema <small>no está a escala</small></h4><div class="ctx"></div><div class="svg"></div></div>
   <div id="video" class="capa anim oculto"><video playsinline preload="auto"></video></div>
 

@@ -158,9 +158,11 @@ const Voz = (() => {
 // ------------------------------------------------------------------ escena ilustrada (2.5D)
 const Escena = {
   els: {},
-  montar(fondo, personas, monitor, rotulos = [], { mesa = false } = {}) {
+  // entrada: 'lado' (llegan dando saltitos desde su lado), 'caer' (caen a su puesto como fichas), false (ya están)
+  montar(fondo, personas, monitor, rotulos = [], { mesa = false, entrada = 'lado', cortina = true } = {}) {
     const e = $('#escena');
     e.classList.toggle('con-mesa', !!mesa); e.classList.toggle('mesa-img', mesa === 'img');
+    this.enfocar(null, true);
     $('.fondo', e).style.backgroundImage = `url(img/${fondo}.webp)`;
     const rc = $('.rotulos', e);
     rc.innerHTML = '';
@@ -180,18 +182,68 @@ const Escena = {
     c.innerHTML = '';
     this.els = {};
     for (const p of personas) {
+      const d = document.createElement('div'), ent = document.createElement('div'), vida = document.createElement('div');
+      d.className = 'p' + (p.espejo ? ' espejo' : '');
+      d.dataset.x = p.x; d.style.left = p.x + '%';
+      if (p.alto) d.style.height = p.alto + 'cqh';
+      ent.className = 'ent';
+      vida.className = 'vida';   // cada uno respira a su ritmo
+      vida.style.setProperty('--rd', (3.2 + Math.random() * 1.6).toFixed(2) + 's');
+      vida.style.setProperty('--rdl', (-Math.random() * 3).toFixed(2) + 's');
       const i = new Image();
-      i.className = 'p' + (p.espejo ? ' espejo' : '');
       i.alt = NOMBRES[p.quien] || p.quien;
       i.src = `img/${p.pose ? p.quien + '_' + p.pose : p.quien}.webp`;
-      i.style.left = p.x + '%';
-      if (p.alto) i.style.height = p.alto + 'cqh';
-      c.appendChild(i);
-      this.els[p.quien] = i;
+      vida.appendChild(i); ent.appendChild(vida); d.appendChild(ent); c.appendChild(d);
+      this.els[p.quien] = d;
+    }
+    if (entrada) this.entrar(entrada);
+    if (cortina) { const w = $('.cortina', e); w.classList.remove('va'); void w.offsetWidth; w.classList.add('va'); }
+  },
+  entrar(tipo = 'lado') {
+    Object.values(this.els).forEach((d, k) => {
+      const ent = $('.ent', d), izq = +d.dataset.x < 50, espejo = d.classList.contains('espejo');
+      const cls = tipo === 'caer' ? 'caer' : (izq !== espejo ? 'izq' : 'der');
+      ent.className = 'ent'; void ent.offsetWidth; ent.classList.add(cls);
+      ent.style.setProperty('--edl', ((tipo === 'caer' ? .15 : .25) + k * .2).toFixed(2) + 's');
+    });
+  },
+  img(q) { const d = this.els[q]; return d ? $('img', d) : null; },
+  pose(q, pose) {
+    const i = this.img(q);
+    if (!i || !pose) return;
+    i.src = `img/${q}_${pose}.webp`;
+    i.classList.remove('pop'); void i.offsetWidth; i.classList.add('pop');
+    setTimeout(() => i.classList.remove('pop'), 480);
+  },
+  habla(q, si) {
+    const d = this.els[q];
+    if (!d) return;
+    d.classList.toggle('habla', si);
+    this.enfocar(si ? q : null);
+  },
+  // la cámara se acerca al que habla (no en la sala de reunión: allí la pantalla debe quedar quieta bajo el análisis)
+  enfocar(q, ya = false) {
+    const cam = $('#escena .camara');
+    clearTimeout(this._tf);
+    if (q && this.els[q] && !$('#escena').classList.contains('mesa-img')) {
+      cam.style.setProperty('--fx', this.els[q].dataset.x + '%'); cam.classList.add('foco');
+    } else if (ya) cam.classList.remove('foco');
+    else this._tf = setTimeout(() => cam.classList.remove('foco'), 900);
+  },
+  saltar(quienes = Object.keys(this.els)) {
+    for (const q of quienes) {
+      const d = this.els[q];
+      if (!d) continue;
+      d.classList.remove('salta'); void d.offsetWidth; d.classList.add('salta');
+      setTimeout(() => d.classList.remove('salta'), 1250);
     }
   },
-  pose(q, pose) { const i = this.els[q]; if (i && pose) i.src = `img/${q}_${pose}.webp`; },
-  habla(q, si) { const i = this.els[q]; if (i) i.classList.toggle('habla', si); }
+  sello(arriba, grande) {
+    const e = $('#escena .sello');
+    $('small', e).textContent = arriba; $('b', e).textContent = grande;
+    e.classList.remove('va'); void e.offsetWidth; e.classList.add('va');
+  },
+  sacudir() { const cam = $('#escena .camara'); cam.classList.remove('sacude'); void cam.offsetWidth; cam.classList.add('sacude'); setTimeout(() => cam.classList.remove('sacude'), 600); }
 };
 
 // ------------------------------------------------------------------ esquemas 2D de cada pregunta: el hospital, el río y el problema
@@ -228,7 +280,7 @@ const Esquema = (() => {
       `<polygon points="0,${yw} ${xb.toFixed(1)},${yw} 50,${yb} 0,${yb}" fill="#3d8fe0"/>` +
       `<path d="M0,${yb} L50,${yb} L70,${S0} L400,${S0}" fill="none" stroke="#6b4f2a" stroke-width="1.5"/><line x1="70" y1="${S0 - 1}" x2="400" y2="${S0 - 1}" stroke="#4f9a37" stroke-width="3"/>` +
       `<text x="22" y="${yw - 5}" text-anchor="middle" font-size="10" font-weight="800" fill="#1f5fa8">Río</text>` +
-      `<line x1="${xb.toFixed(1)}" y1="${yw}" x2="400" y2="${yw}" stroke="#1f6fd0" stroke-width="${nfEt ? 2 : 1.2}" stroke-dasharray="6 4" opacity="${nfEt ? 1 : .55}"/>`;
+      `<line x1="${xb.toFixed(1)}" y1="${yw}" x2="400" y2="${yw}" class="fluye" stroke="#1f6fd0" stroke-width="${nfEt ? 2 : 1.2}" stroke-dasharray="6 4" opacity="${nfEt ? 1 : .55}"/>`;
     if (nfEt) s += `<polygon points="382,${yw - 9} 394,${yw - 9} 388,${yw - 1}" fill="#1f6fd0"/>` + pill(378, yw - 6, 'Nivel freático (NF) · 2 m', { a: 'end', c: '#1f5fa8' });
     return { s, yw, yb, clip: `clip-path="url(#cs${id})"` };
   };
@@ -240,7 +292,7 @@ const Esquema = (() => {
       const m = 18, B = base({ m, id: 1, nfEt: true }), yw = B.yw;
       return B.s +
         `<line x1="108" y1="${S0}" x2="120" y2="${S0 - 30}" stroke="#7d8a95" stroke-width="1.6"/><line x1="132" y1="${S0}" x2="120" y2="${S0 - 30}" stroke="#7d8a95" stroke-width="1.6"/><line x1="120" y1="${S0}" x2="120" y2="${S0 - 30}" stroke="#7d8a95" stroke-width="2.4"/>` +
-        `<rect x="116" y="${S0}" width="8" height="${6 * m}" fill="#fff" stroke="#5d6670"/><rect x="117" y="${yw}" width="6" height="${S0 + 6 * m - yw}" fill="#5cc2ff"/>` +
+        `<rect x="116" y="${S0}" width="8" height="${6 * m}" fill="#fff" stroke="#5d6670"/><rect class="sube" x="117" y="${yw}" width="6" height="${S0 + 6 * m - yw}" fill="#5cc2ff"/>` +
         pill(120, S0 - 38, 'Sondeo: agua a 2 m') + hosp(205, S0) + hospEt(205) +
         `<g class="preg"><text x="262" y="212" text-anchor="middle" font-size="60" font-weight="800" fill="#1f6fd0" opacity=".85">?</text>${pill(262, 244, '¿Cómo está el suelo aquí abajo?')}</g>` +
         `<g class="resp"><rect x="0" y="${yw}" width="400" height="${260 - yw}" fill="#6fbaff" opacity=".55"/>` +
@@ -250,16 +302,16 @@ const Esquema = (() => {
     2: () => {
       const m = 13.5, B = base({ m, id: 2 }), l0 = S0 + 6.2 * m, lh = .8 * m;
       let puntos = '';
-      for (let z = 1.5; z <= 12.01; z += 1.5) puntos += `<circle cx="110" cy="${S0 + z * m}" r="3.6" fill="#ff7a1a" stroke="#b34700"/>`;
+      for (let z = 1.5, k = 0; z <= 12.01; z += 1.5, k++) puntos += `<circle class="pt" style="animation-delay:${(.4 + k * .35).toFixed(2)}s" cx="110" cy="${S0 + z * m}" r="3.6" fill="#ff7a1a" stroke="#b34700"/>`;
       let traza = `M222,${S0}`;
       for (let y = S0 + 3, k = 0; y <= S0 + 12 * m; y += 3, k++) { const enLente = y >= l0 && y <= l0 + lh; traza += ` L${(enLente ? 252 : 220 + 7 * Math.abs(Math.sin(k * 1.7)) + 4 * Math.abs(Math.sin(k * .45))).toFixed(1)},${y}`; }
       return B.s +
         `<rect x="0" y="${l0}" width="400" height="${lh}" fill="#f2a07b" stroke="#c0392b" stroke-dasharray="4 3"/>` + pill(262, l0 - 6, 'Capa delgada: 6,2 a 7,0 m', { a: 'start', c: '#c0392b' }) +
         `<line x1="96" y1="${S0}" x2="110" y2="${S0 - 32}" stroke="#7d8a95" stroke-width="1.6"/><line x1="124" y1="${S0}" x2="110" y2="${S0 - 32}" stroke="#7d8a95" stroke-width="1.6"/>` +
         `<rect x="105" y="${S0 - 26}" width="10" height="12" fill="#c0392b"/><line x1="110" y1="${S0 - 32}" x2="110" y2="${S0 + 12 * m}" stroke="#8d99a3" stroke-width="2.4"/>${puntos}` +
-        pill(110, S0 - 44, 'SPT: golpes, 1 dato cada 1,5 m') + camion(205) + varilla(205, 12, m) + hosp(285, S0) + hospEt(285) +
+        pill(110, S0 - 44, 'SPT: golpes, 1 dato cada 1,5 m') + camion(205) + `<g class="crece">${varilla(205, 12, m)}</g>` + hosp(285, S0) + hospEt(285) +
         `<g class="preg"><text x="246" y="150" text-anchor="middle" font-size="40" font-weight="800" fill="#2f7de1">?</text>${pill(213, 214, '¿Y el cono, cómo mide?', { a: 'start' })}</g>` +
-        `<g class="resp"><path d="${traza}" fill="none" stroke="#2fb45f" stroke-width="2"/>${pill(213, 214, 'Mide sin parar, casi cada 2 cm', { a: 'start', ...verde })}</g>`;
+        `<g class="resp"><path class="traza" pathLength="1" d="${traza}" fill="none" stroke="#2fb45f" stroke-width="2"/>${pill(213, 214, 'Mide sin parar, casi cada 2 cm', { a: 'start', ...verde })}</g>`;
     },
     3: () => {
       const m = 8.6, yB = S0 + 12 * m, zc = 16;
@@ -267,9 +319,9 @@ const Esquema = (() => {
       const B = base({ m, id: 3, capas });
       const defs = `<defs><pattern id="fi3" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".7" fill="#4d6577"/></pattern></defs>`;
       let gotas = '';
-      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; gotas += `<circle cx="${(300 + Math.cos(a) * 11).toFixed(1)}" cy="${(S0 + zc * m - 3 + Math.sin(a) * 9).toFixed(1)}" r="2.2" fill="#2f86ff"/>`; }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; gotas += `<circle class="gota" style="animation-delay:${(k * .1).toFixed(1)}s" cx="${(300 + Math.cos(a) * 11).toFixed(1)}" cy="${(S0 + zc * m - 3 + Math.sin(a) * 9).toFixed(1)}" r="2.2" fill="#2f86ff"/>`; }
       const flecha = (x, y, d) => `<line x1="${x}" y1="${y}" x2="${x + d * 16}" y2="${y}" stroke="#2f86ff" stroke-width="1.8"/><polygon points="${x + d * 16},${y - 3.5} ${x + d * 16},${y + 3.5} ${x + d * 22},${y}" fill="#2f86ff"/>`;
-      return defs + B.s + camion(300) + varilla(300, zc, m) + `<rect x="296" y="${S0 + zc * m - 4}" width="8" height="3" fill="#2f7de1"/>` + hosp(150, S0) + hospEt(150) +
+      return defs + B.s + camion(300) + `<g class="crece">${varilla(300, zc, m)}</g>` + `<rect x="296" y="${S0 + zc * m - 4}" width="8" height="3" fill="#2f7de1"/>` + hosp(150, S0) + hospEt(150) +
         pill(310, S0 + zc * m - 2, 'u₂', { a: 'start', ...azul }) +
         `<g class="preg">${pill(12, 150, 'Capa A · de 0 a 12 m', { a: 'start' })}${pill(12, 222, 'Capa B · desde 12 m', { a: 'start' })}${pill(392, 250, 'u₂ se dispara desde 12 m: ¿por qué?', { a: 'end' })}</g>` +
         `<g class="resp">${flecha(306, 130, 1)}${flecha(294, 130, -1)}${flecha(306, 160, 1)}${flecha(294, 160, -1)}${gotas}` +
@@ -280,10 +332,10 @@ const Esquema = (() => {
       const capas = D.capas.filter(c => c.a < 16).map(c => `<rect x="0" y="${S0 + c.a * m}" width="400" height="${(c.b - c.a) * m}" fill="${c.color}"/><line x1="0" x2="400" y1="${S0 + c.a * m}" y2="${S0 + c.a * m}" stroke="#8c6a35" stroke-width=".6" opacity=".6"/>`).join('');
       const B = base({ m, id: 4, capas });
       let arcos = '';
-      [40, 80, 120].forEach((r, i) => { arcos += `<path d="M${130 - r},${S0} A${r},${r} 0 0,0 ${130 + r},${S0}" fill="none" stroke="#e67e22" stroke-width="2.4" stroke-dasharray="7 4" opacity="${1 - i * .25}"/>`; });
+      [40, 80, 120].forEach((r, i) => { arcos += `<path class="onda" style="animation-delay:${(i * .35).toFixed(2)}s" d="M${130 - r},${S0} A${r},${r} 0 0,0 ${130 + r},${S0}" fill="none" stroke="#e67e22" stroke-width="2.4" stroke-dasharray="7 4" opacity="${1 - i * .25}"/>`; });
       return B.s + `<g ${B.clip}>${arcos}</g>` +
-        `<rect x="116" y="${S0 - 5}" width="28" height="5" fill="#8a5a2b"/><line x1="152" y1="${S0 - 30}" x2="138" y2="${S0 - 8}" stroke="#8a5a2b" stroke-width="2"/><rect x="146" y="${S0 - 38}" width="12" height="9" fill="#3a3f44" transform="rotate(-30 152 ${S0 - 33})"/>` +
-        pill(110, S0 - 50, 'Golpe en la viga → onda de corte') + camion(170) + varilla(170, 10, m) + `<rect x="166" y="${S0 + 10 * m - 14}" width="8" height="6" fill="#ff8a1f"/>` +
+        `<rect x="116" y="${S0 - 5}" width="28" height="5" fill="#8a5a2b"/><g class="martillo"><line x1="152" y1="${S0 - 30}" x2="138" y2="${S0 - 8}" stroke="#8a5a2b" stroke-width="2"/><rect x="146" y="${S0 - 38}" width="12" height="9" fill="#3a3f44" transform="rotate(-30 152 ${S0 - 33})"/></g>` +
+        pill(110, S0 - 50, 'Golpe en la viga → onda de corte') + camion(170) + `<g class="crece">${varilla(170, 10, m)}</g>` + `<rect x="166" y="${S0 + 10 * m - 14}" width="8" height="6" fill="#ff8a1f"/>` +
         pill(180, S0 + 10 * m - 8, 'Geófono: mide cuándo llega', { a: 'start' }) + hosp(285, S0) + hospEt(285) +
         `<g class="preg"><text x="300" y="168" text-anchor="middle" font-size="40" font-weight="800" fill="#e67e22">?</text>${pill(392, 248, 'Si llega más rápido, ¿el suelo es…?', { a: 'end' })}</g>` +
         `<g class="resp">${pill(392, 226, 'Más rígido: Gmax = ρ·Vs²', { a: 'end', ...verde })}${pill(392, 249, 'Aquí Vs30 = 156 m/s: suelo blando, perfil E', { a: 'end' })}</g>`;
@@ -292,15 +344,15 @@ const Esquema = (() => {
       const m = 14, B = base({ m, id: 5, nfEt: true }), l0 = S0 + 6.2 * m, lh = .8 * m;
       const defs = `<defs><pattern id="su5" width="10" height="8" patternUnits="userSpaceOnUse"><rect width="10" height="8" fill="#f6c9ad"/><circle cx="3" cy="3" r="2.4" fill="#e8a57f" stroke="#b0603a" stroke-width=".5"/><circle cx="8" cy="6.5" r="2" fill="#e8a57f" stroke="#b0603a" stroke-width=".5"/></pattern></defs>`;
       let sismo = '';
-      for (const x of [120, 220, 320]) sismo += `<polyline points="${x},256 ${x - 5},249 ${x + 5},242 ${x - 5},235 ${x + 5},228 ${x},222" fill="none" stroke="#e5383b" stroke-width="2"/><polygon points="${x - 5},223 ${x + 5},223 ${x},214" fill="#e5383b"/>`;
+      for (const x of [120, 220, 320]) sismo += `<g class="sismo" style="animation-delay:${(x / 400).toFixed(2)}s"><polyline points="${x},256 ${x - 5},249 ${x + 5},242 ${x - 5},235 ${x + 5},228 ${x},222" fill="none" stroke="#e5383b" stroke-width="2"/><polygon points="${x - 5},223 ${x + 5},223 ${x},214" fill="#e5383b"/></g>`;
       let ola = `M0,${l0 + lh / 2}`;
       for (let x = 10; x <= 400; x += 10) ola += ` Q${x - 5},${l0 + lh / 2 + (x / 10 % 2 ? -3 : 3)} ${x},${l0 + lh / 2}`;
       const cx = 165 + 41.6;
       return defs + B.s + `<rect x="0" y="${l0}" width="400" height="${lh}" fill="url(#su5)" stroke="#c0392b" stroke-dasharray="4 3"/>` +
         pill(12, l0 - 6, 'Lente de arena suelta · 6,2 a 7,0 m', { a: 'start', c: '#c0392b' }) + sismo + pill(12, 246, 'Sismo', { a: 'start', ...rojo }) +
-        `<g class="preg">${hosp(165, S0)}${hospEt(165)}<text x="330" y="${l0 + lh - 1}" text-anchor="middle" font-size="30" font-weight="800" fill="#c0392b">?</text>${pill(392, 205, '¿Qué le pasa al lente en un sismo?', { a: 'end' })}</g>` +
-        `<g class="resp"><rect x="0" y="${l0}" width="400" height="${lh}" fill="#5cc2ff" opacity=".75"/><path d="${ola}" fill="none" stroke="#fff" stroke-width="1.4"/>` +
-        `<g transform="translate(0,6) rotate(-5 ${cx} ${S0})">${hosp(165, S0)}</g>${pill(cx, 13, 'El hospital se inclina y se hunde', rojo)}` +
+        `<g class="preg"><g class="tiembla">${hosp(165, S0)}</g>${hospEt(165)}<text x="330" y="${l0 + lh - 1}" text-anchor="middle" font-size="30" font-weight="800" fill="#c0392b">?</text>${pill(392, 205, '¿Qué le pasa al lente en un sismo?', { a: 'end' })}</g>` +
+        `<g class="resp"><rect class="licua" x="0" y="${l0}" width="400" height="${lh}" fill="#5cc2ff" opacity=".75"/><path d="${ola}" fill="none" stroke="#fff" stroke-width="1.4"/>` +
+        `<g class="inclina" style="transform-origin:${cx}px ${S0}px"><g transform="translate(0,6) rotate(-5 ${cx} ${S0})">${hosp(165, S0)}</g></g>${pill(cx, 13, 'El hospital se inclina y se hunde', rojo)}` +
         `<polygon points="104,${S0} 118,${S0} 111,${S0 - 7}" fill="#d9b46a" stroke="#a07d3a"/><polygon points="300,${S0} 314,${S0} 307,${S0 - 7}" fill="#d9b46a" stroke="#a07d3a"/>` +
         `${pill(392, 205, 'Se licúa: u sube y σ′ = σ − u → 0', { a: 'end', ...rojo })}</g>`;
     }
@@ -356,8 +408,13 @@ function limpiarTodo() {
 
 // ------------------------------------------------------------------ votación (opciones tipo plataforma de streaming)
 function mostrarOpciones(enunciado, opciones) {
-  const v = $('#votacion');
-  $('.enun', v).textContent = enunciado;
+  const v = $('#votacion'), en = $('.enun', v);
+  // efecto de entrada: las palabras del enunciado saltan una a una y las opciones caen como fichas que encajan
+  en.innerHTML = '';
+  const palabras = enunciado.split(/\s+/);
+  palabras.forEach((w, k) => { const sp = document.createElement('span'); sp.className = 'w'; sp.style.setProperty('--k', k); sp.textContent = w; en.append(sp, ' '); });
+  const d = Math.min(1.5, .25 + palabras.length * .045);
+  v.style.setProperty('--d', d.toFixed(2) + 's');
   const ops = $('.ops', v);
   ops.style.setProperty('--n', opciones.length);
   ops.innerHTML = '';
@@ -368,8 +425,11 @@ function mostrarOpciones(enunciado, opciones) {
     const s = document.createElement('span'); s.textContent = o.txt;
     if (o.nota) { const sm = document.createElement('small'); sm.textContent = o.nota; s.appendChild(sm); }
     b.append(l, s);
+    b.style.setProperty('--k', i);
     ops.appendChild(b);
+    setTimeout(() => sfx('whoosh', .16), (d + i * .2 + .25) * 1000);
   });
+  v.classList.remove('entra'); void v.offsetWidth; v.classList.add('entra');
   const aviso = $('.aviso', v);
   aviso.className = 'aviso'; aviso.textContent = '';
   ver(v);
@@ -436,6 +496,20 @@ const Video = {
       v.play().catch(() => { v.controls = true; });
     });
     v.controls = false; v.pause(); ver(a, false);
+    chk(t);
+  },
+  // clip corto de Blender (sin sonido ni botón): sigue solo al terminar o con →; si no carga, sigue igual
+  async clip(src, t) {
+    const v = this.el();
+    v.loop = false; v.muted = true; v.src = src;
+    ver('#video');
+    await espera(fin => {
+      let listo = false;
+      const f = () => { if (listo) return; listo = true; clearTimeout(tm); v.onended = v.onerror = null; estado.saltarVideo = null; fin(); };
+      const tm = setTimeout(f, 9000);
+      v.onended = f; v.onerror = f; estado.saltarVideo = f;
+      v.play().catch(f);
+    });
     chk(t);
   },
   parar() { const v = this.el(); v.pause(); v.onended = null; v.removeAttribute('src'); v.load(); }
@@ -1143,8 +1217,9 @@ async function pregunta(i, t) {
   estado.idx = i; estado.visitados.add(id); pintarHud(); limpiar3D();
   Escena.montar(p.fondo, personasDe(p), p.monitor);
   chip(`Pregunta ${i + 1} de ${D.preguntas.length}`, p.tema);
+  Escena.sello(`Pregunta ${i + 1} de ${D.preguntas.length}`, p.tema || '');
   ver('#escena'); sfx('whoosh', .4);
-  await dormir(500, t);
+  await dormir(1500, t);
   Esquema.mostrar(p.id);
   await dormir(400, t);
   // el narrador lee el recuadro «En campo / En el SCPTu» (solo cuando ya tiene su audio grabado)
@@ -1158,6 +1233,7 @@ async function pregunta(i, t) {
   if (estado.alFinal) {
     // como en una obra real: la respuesta queda anotada y el resultado se sabe al final, en el peritaje
     marcarOpciones(el, -1); sfx('whoosh', .45);
+    Escena.saltar([p.quien]);
     const av = $('#votacion .aviso'); av.className = 'aviso'; av.textContent = '';
     chip(`Respuesta ${LETRAS[el]} anotada`, 'el resultado se sabrá al final');
     // la decisión de diseño que sale de lo que eligieron (sin decir si está bien o mal)
@@ -1185,6 +1261,7 @@ async function explicacion(i, el, t, boton) {
   Esquema.resolver();
   sfx(el < 0 ? 'whoosh' : bien ? 'acierto' : 'golpe_malo', .6);
   if (el >= 0) Escena.pose(p.quien, bien ? p.pose_bien : p.pose_mal);
+  if (el >= 0) { if (bien) Escena.saltar(); else Escena.sacudir(); }
   await dormir(900, t);
   ver('#votacion', false);
   porque(p, el);
@@ -1256,10 +1333,16 @@ async function decision(t) {
   Escena.montar('F9_reunion', [
     { quien: 'ramiro', pose: 'esceptico', x: 38.5, alto: 42 }, { quien: 'martinez', pose: 'confiado', x: 61.5, alto: 42 },
     { quien: 'laura', pose: 'senala', x: 11, alto: 64 }, { quien: 'andres', pose: 'senala', x: 89, alto: 64, espejo: true }
-  ], null, [], { mesa: 'img' });
+  ], null, [], { mesa: 'img', entrada: false, cortina: false });
   chip('La reunión', '¿Convencen a Don Ramiro?');
-  ver('#escena'); sfx('whoosh', .4);
-  await dormir(700, t);
+  sfx('whoosh', .5);
+  await Video.clip('videos/reunion_entrada.mp4', t);
+  ver('#escena');
+  await dormir(450, t);
+  Escena.entrar('caer'); ver('#video', false);
+  setTimeout(() => sfx('whoosh', .3), 500);
+  await dormir(1900, t);
+  Video.parar();
   await Voz.hablar('reunion', t);
   Sub.ocultar();
   const caja = $('#analisis'), ol = $('ol', caja), con = $('.concl', caja);
@@ -1276,6 +1359,7 @@ async function decision(t) {
   }
   con.textContent = 'Conclusión: ' + A.concl; con.classList.add(A.salva ? 'bien' : 'mal');
   sfx(A.salva ? 'acierto' : 'golpe_malo', .5);
+  if (A.salva) Escena.saltar(['laura', 'andres']); else Escena.sacudir();
   await dormir(3200, t);
   Escena.pose('ramiro', A.salva ? 'exige' : 'esceptico');
   await Voz.hablar(A.salva ? 'ramiro_si' : 'ramiro_no', t);
@@ -1309,7 +1393,7 @@ async function veredicto(t) {
   Escena.montar('F9_reunion', [
     { quien: 'ramiro', pose: F.mal.length ? 'alarmado' : 'exige', x: 38.5, alto: 42 }, { quien: 'martinez', pose: F.mal.length ? 'preocupado' : 'confiado', x: 61.5, alto: 42 },
     { quien: 'laura', pose: F.mal.length ? 'preocupada' : 'explica', x: 11, alto: 64 }, { quien: 'andres', pose: F.mal.length ? 'sorprendido' : 'explica', x: 89, alto: 64, espejo: true }
-  ], null, [], { mesa: 'img' });
+  ], null, [], { mesa: 'img', entrada: 'caer' });
   chip('El veredicto', F.mal.length ? 'Lo que el análisis no vio' : 'Un análisis completo');
   const caja = $('#analisis'), ol = $('ol', caja), con = $('.concl', caja);
   $('h4', caja).textContent = F.mal.length ? 'Dado que el análisis fue incompleto…' : 'El análisis fue completo';
@@ -1330,6 +1414,7 @@ async function veredicto(t) {
   con.textContent = F.mal.length ? 'En el sismo de diseño: ' + F.efectos.join('; ') + '.'
     : 'Con el diseño hecho a partir del SCPTu, el hospital está preparado para el sismo de diseño.';
   con.classList.add(F.mal.length ? 'mal' : 'bien'); sfx(F.mal.length ? 'golpe_malo' : 'acierto', .5);
+  if (F.mal.length) Escena.sacudir(); else Escena.saltar();
   await dormir(1200, t);
   await hablarSiHay(F.mal.length ? 'veredicto_mal' : 'veredicto_bien', t);
   await esperarAvance(t, 'Ver el sismo →');
