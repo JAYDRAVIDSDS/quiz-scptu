@@ -160,7 +160,7 @@ const Escena = {
   els: {},
   montar(fondo, personas, monitor, rotulos = [], { mesa = false } = {}) {
     const e = $('#escena');
-    e.classList.toggle('con-mesa', mesa);
+    e.classList.toggle('con-mesa', !!mesa); e.classList.toggle('mesa-img', mesa === 'img');
     $('.fondo', e).style.backgroundImage = `url(img/${fondo}.webp)`;
     const rc = $('.rotulos', e);
     rc.innerHTML = '';
@@ -414,6 +414,11 @@ function porque(p, el) {
   e.innerHTML = '';
   if (el >= 0) { const b = document.createElement('b'); b.textContent = (bien ? '¡Correcto! ' : `Opción ${LETRAS[el]}: `); e.append(b, document.createTextNode(p.por_que[el])); }
   if (!bien) { const c = document.createElement('div'); if (el >= 0) c.style.marginTop = '.4cqw'; const bb = document.createElement('b'); bb.textContent = `La correcta es la ${LETRAS[p.correcta]}: `; c.append(bb, document.createTextNode(p.por_que[p.correcta])); e.appendChild(c); }
+  if (p.consecuencia) {
+    const c = document.createElement('div'); c.className = 'cons ' + (bien ? 'bien' : 'mal');
+    const bb = document.createElement('b'); bb.textContent = `Para el hospital (${p.consecuencia.medicion}): `;
+    c.append(bb, document.createTextNode(bien ? p.consecuencia.bien : p.consecuencia.mal)); e.appendChild(c);
+  }
   ver(e);
 }
 
@@ -528,7 +533,8 @@ const VISTAS = {
   spt: { cam: [21, 3, 31], obj: [5, -5.5, 3] },
   poros: { cam: [-15, -9, 24], obj: [1, -13.5, 4] },
   ondas: { cam: [-3, 1, 50], obj: [-2.5, -9.5, 3] },
-  licuacion: { cam: [26, 6, 41], obj: [3, -2.2, 2] }
+  licuacion: { cam: [26, 6, 41], obj: [3, -2.2, 2] },
+  escenario: { cam: [34, 5, 62], obj: [3, -9, 1] }
 };
 const E3 = {
   ok: false, vistaAct: 'general', t: 0, d: 30, descenso: false,
@@ -591,9 +597,10 @@ const E3 = {
       const b = new T.Mesh(new T.BoxGeometry(AN, h - .03, FO), mats);
       b.position.y = -(c.a + c.b) / 2; b.receiveShadow = true;
       m.add(b);
-      return { c, mats };
+      return { c, mats, mesh: b };
     });
     this.lente = this.capas.find(k => /lente/i.test(k.c.nombre));
+    this.arcilla = this.capas.find(k => /arcilla/i.test(k.c.nombre));
     // superficie: pasto con botones de juguete y río
     const pastoM = new T.MeshStandardMaterial({ color: '#5aa83e', roughness: .55 });
     const pasto = new T.Mesh(new T.BoxGeometry(AN, .35, 7.6), pastoM);
@@ -629,6 +636,20 @@ const E3 = {
     m.add(this.hacerCamion());
     this.spt = this.hacerSPT(); m.add(this.spt);
     this.hosp = this.hacerHospital(); m.add(this.hosp);
+    // columnas de grava bajo el hospital (se ven en el corte) y grietas en la fachada
+    this.columnas = new T.Group(); m.add(this.columnas);
+    const grava = new T.MeshStandardMaterial({ color: '#a7adb3', roughness: .95 });
+    for (const x of [3.4, 5.3, 7.2, 9.1, 11.0]) {
+      const g = new T.CylinderGeometry(.34, .34, 7.8, 18); g.translate(0, -3.9, 0);
+      const c = new T.Mesh(g, grava); c.position.set(x, .3, this.ZF + .02); c.scale.y = .001; this.columnas.add(c);
+    }
+    this.columnas.visible = false;
+    this.grietas = new T.Group(); this.hosp.add(this.grietas);
+    const negro = new T.MeshBasicMaterial({ color: '#1b1b1b' });
+    for (const [x, y, r, l] of [[-2.6, 2.2, .7, 1.6], [-2.1, 1.3, -.5, 1.1], [1.8, 4.6, .6, 1.8], [2.4, 3.7, -.8, 1.0], [-.6, 5.9, .4, 1.3]]) {
+      const k = new T.Mesh(new T.BoxGeometry(.07, l, .02), negro); k.position.set(x, y, 2.13); k.rotation.z = r; this.grietas.add(k);
+    }
+    this.grietas.visible = false;
     // viga y martillo para la onda de corte
     const madera = new T.MeshStandardMaterial({ color: '#8a5a2b', roughness: .7 });
     const viga = new T.Mesh(new T.BoxGeometry(2.4, .32, .8), madera); viga.position.set(this.VX, .51, ZF - .5); viga.castShadow = true; m.add(viga);
@@ -748,7 +769,12 @@ const E3 = {
     et('Hospital · 6 pisos', [7.2, 3.2, 2.5], ['agua', 'poros', 'ondas']);
     this.etInc = et('Sin mejorar el suelo, el hospital se inclina', [7.2, 5, 2.6], ['licuacion'], 'alerta');
     this.etLic = et('¡Lente licuado! σ′ → 0', [-2, -6.6, this.ZF + .1], ['licuacion'], 'alerta');
-    this.etVol = et('Volcanes de arena', [3.5, 1.8, 2.4], ['licuacion']);
+    this.etVol = et('Volcanes de arena', [3.5, 1.8, 2.4], ['licuacion', 'escenario']);
+    this.etCol = et('Columnas de grava: el lente ya no se licúa', [7.2, -9.4, this.ZF + .1], ['escenario'], 'ok');
+    this.etLicE = et('', [-2.2, -6.6, this.ZF + .1], ['escenario'], 'alerta');
+    this.etAmp = et('', [7.2, 10.6, .2], ['escenario'], 'alerta');
+    this.etCons = et('', [-2.2, -19, this.ZF + .1], ['escenario'], 'alerta');
+    this.etOk = et('¡El hospital sigue en pie!', [7.2, 10.6, .2], ['escenario'], 'ok');
   },
   actualizarEtiquetas() {
     const v = this.v || (this.v = new THREE.Vector3()), W = this.W, H = this.H;
@@ -773,7 +799,11 @@ const E3 = {
     this.ctl.enabled = false; this.ctl.autoRotate = false;
     this.tri.visible = nombre === 'agua'; this.tri.scale.x = .001; this.sat.material.opacity = 0;
     this.spt.visible = nombre === 'spt';
-    this.gotas.visible = nombre === 'poros' || nombre === 'licuacion';
+    this.gotas.visible = nombre === 'poros' || nombre === 'licuacion' || nombre === 'escenario';
+    this.columnas.visible = nombre === 'escenario' && !!(this.esc && this.esc.mejora); this.columnas.children.forEach(c => { c.scale.y = .001; });
+    this.grietas.visible = false;
+    for (const m of this.arcilla.mats) { m.emissive.set('#000000'); m.emissiveIntensity = 0; }
+    for (const o of [this.etCol, this.etLicE, this.etAmp, this.etCons, this.etOk]) o.oculta = true;
     this.barras.visible = nombre === 'ondas'; this.barras.children.forEach(b => { b.scale.x = .001; });
     this.volcanes.children.forEach(v => v.scale.setScalar(.001));
     this.ondas.forEach(o => { o.material.opacity = 0; });
@@ -812,6 +842,7 @@ const E3 = {
     }
     if (V === 'ondas') this.animOndas(t);
     if (V === 'licuacion') this.animLicuacion(t);
+    if (V === 'escenario') this.animEscenario(t);
     this.ctl.update();
     this.r.render(this.sc, this.cam);
     this.actualizarEtiquetas();
@@ -846,6 +877,52 @@ const E3 = {
     if (t > 8 && !this.vsCard) { this.vsCard = true; const c = $('#tarjetaVs'); c.textContent = `Vs30 = ${fmt(D.vs30, 0)} m/s → perfil E (NSR-10)`; ver(c); }
     Registro.dibujar('ondas', this.d);
   },
+  // el sismo de diseño con las consecuencias de lo que el análisis no vio (F = {lic, cons, amp, mejora, licP})
+  escenario(F) {
+    this.esc = F;
+    this.etLicE.e.textContent = `${F.licP.join(', ')} mal: el lente se licúa y el hospital se inclina`;
+    this.etAmp.e.textContent = 'P4 mal: la sacudida supera la de diseño y la estructura se agrieta';
+    this.etCons.e.textContent = 'P3 mal: años después, la arcilla blanda se consolida y el hospital se asienta';
+  },
+  animEscenario(t) {
+    const F = this.esc || {}, cl = v => Math.min(1, Math.max(0, v)), o = this.tmp;
+    if (F.mejora) {
+      const kc = cl((t - .8) / 1.8);
+      this.columnas.children.forEach((c, i) => { c.scale.y = Math.max(.001, cl(kc * 1.4 - i * .1)); });
+      this.etCol.oculta = kc < .95;
+    }
+    const t0 = 3.2, t1 = 10.5, en = t > t0 && t < t1;
+    const env = en ? cl((t - t0) / .6) * (t > t1 - 2.5 ? cl((t1 - t) / 2.5) : 1) : 0;
+    const a = (F.amp ? .55 : .28) * env;
+    this.mundo.position.set(a * Math.sin(t * 37), a * .35 * Math.sin(t * 23 + 1), 0);
+    if (!this.sismo && t > t0) { this.sismo = true; sfx('sismo', .55); }
+    const k = F.lic ? cl((t - t0 - .8) / 4.5) : 0, kv = cl((k - .6) / .4);
+    this.lenteBrillo(F.lic ? k * (.75 + .25 * Math.sin(t * 8)) : 0);
+    const zl = D.capas.find(c => /lente/i.test(c.nombre)).a;
+    this.gotasMat.emissiveIntensity = 1.1;
+    this.sem.forEach((s, i) => {
+      const f = (s.f + t * .32) % 1, vis = F.lic && k > .25;
+      o.position.set(s.x * 10.5, -zl + (zl + .5) * f, this.ZF + .25);
+      o.scale.setScalar(vis ? Math.max(.001, 1.2 * (1 - f * .4)) : .001); o.updateMatrix(); this.gotas.setMatrixAt(i, o.matrix);
+    });
+    this.gotas.instanceMatrix.needsUpdate = true;
+    this.volcanes.children.forEach((v, i) => v.scale.setScalar(Math.max(.001, kv * (1 + .15 * Math.sin(t * 9 + i)))));
+    this.etVol.oculta = kv < .5;
+    let rot = 0, y = this.hospY;
+    if (F.lic) { rot += -.075 * kv; y -= .45 * kv; }
+    if (F.amp) rot += .045 * Math.sin(t * 7) * env;
+    this.grietas.visible = !!F.amp && t > t0 + 2.5;
+    const kc2 = F.cons ? cl((t - t1 - .6) / 3.5) : 0;
+    if (F.cons) {
+      for (const m of this.arcilla.mats) { m.emissive.set('#3a7bd5'); m.emissiveIntensity = kc2 * (.45 + .2 * Math.sin(t * 4)); }
+      y -= .55 * kc2; rot += -.02 * kc2;
+    }
+    this.hosp.rotation.z = rot; this.hosp.position.y = y;
+    this.etLicE.oculta = !(F.lic && kv > .5);
+    this.etAmp.oculta = !(F.amp && t > t0 + 2.5);
+    this.etCons.oculta = !(F.cons && kc2 > .3);
+    this.etOk.oculta = !(!F.lic && !F.amp && !F.cons && t > t1);
+  },
   animLicuacion(t) {
     const amp = t > .8 && t < 9.5 ? .3 * Math.min(1, (t - .8) / .6) * (t > 6.5 ? Math.max(0, (9.5 - t) / 3) : 1) : 0;
     this.mundo.position.set(amp * Math.sin(t * 37), amp * .35 * Math.sin(t * 23 + 1), 0);
@@ -872,7 +949,7 @@ const E3 = {
 // ------------------------------------------------------------------ el grafo de la historia (nodos, segmentos y ruta)
 const NODOS = [{ id: 'inicio', tit: 'Inicio', sub: 'El lote junto al río' }]
   .concat(D.preguntas.map((p, i) => ({ id: 'p' + (i + 1), tit: 'Pregunta ' + (i + 1), sub: p.tema, q: i })))
-  .concat([{ id: 'dec', tit: 'La reunión', sub: '¿Convencen a Don Ramiro?' }, { id: 'finA', tit: 'Final A', sub: 'El hospital se asienta' }, { id: 'finB', tit: 'Final B', sub: 'El hospital sigue en pie' }]);
+  .concat([{ id: 'dec', tit: 'La reunión', sub: 'Análisis, repaso y veredicto' }, { id: 'esc', tit: 'El sismo', sub: 'Consecuencias de cada error' }]);
 function registrar(nodo, opcion, bien) {
   estado.ruta.push({ nodo, opcion, bien, hora: new Date().toLocaleTimeString('es-CO') });
 }
@@ -893,11 +970,22 @@ function pintarHud() {
   });
 }
 
-// cuántas rutas hay y cuántas llegan al final B (las que aciertan todas las preguntas clave)
+// cuántas rutas hay y a qué escenario del sismo lleva cada una (se recorren todas las combinaciones de respuestas)
 function conteoRutas() {
-  let tot = 1, aB = 1;
-  for (const p of D.preguntas) { tot *= p.opciones.length; aB *= p.clave ? 1 : p.opciones.length; }
-  return { tot, aB };
+  const N = D.preguntas.length, iArc = D.preguntas.findIndex(p => p.eje === 'Arcilla'), iRig = D.preguntas.findIndex(p => p.eje === 'Rigidez');
+  const esc = new Map();
+  let tot = 0;
+  const rec = (i, bien) => {
+    if (i === N) {
+      tot++;
+      const k = [D.preguntas.some((p, j) => p.clave && !bien[j]) ? 'licuación' : '', bien[iArc] ? '' : 'consolidación', bien[iRig] ? '' : 'sacudida amplificada'].filter(Boolean).join(' + ') || 'sin daños';
+      esc.set(k, (esc.get(k) || 0) + 1);
+      return;
+    }
+    D.preguntas[i].opciones.forEach((_, k) => rec(i + 1, [...bien, k === D.preguntas[i].correcta]));
+  };
+  rec(0, []);
+  return { tot, esc, sinDanos: esc.get('sin daños') || 0 };
 }
 const Mapa = {
   abrir() { this.dibujar(); ver('#prueba', false); ver('#mapa'); estado.mapa = true; },
@@ -908,8 +996,8 @@ const Mapa = {
     svg.setAttribute('viewBox', '0 0 1500 520');
     svg.innerHTML = '';
     const el = (tag, at, padre = svg) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); padre.appendChild(e); return e; };
-    const Y = 190, OY = 345, X = i => 85 + i * 193;
-    const pos = {}; NODOS.forEach((n, i) => { pos[n.id] = n.id === 'finA' ? [1405, 110] : n.id === 'finB' ? [1405, 330] : [X(i), Y]; });
+    const Y = 190, OY = 345, X = i => 80 + i * 190;
+    const pos = {}; NODOS.forEach((n, i) => { pos[n.id] = [X(i), Y]; });
     const curva = (x1, y1, x2, y2, clase) => el('path', { d: `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`, class: clase || '' });
     const lado = (x1, y1, x2, y2, clase) => el('path', { d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, class: clase || '' });
     const capaL = el('g', {}), capaN = el('g', {});
@@ -924,18 +1012,16 @@ const Mapa = {
         capaL.appendChild(curva(ox, OY + 15, pos[sig][0] - 60, Y + 34, en && visto(sig) ? 'ruta' : ''));
       });
     });
-    // de la reunión salen solo dos caminos, según cuántas respuestas fueron correctas (no hay que elegir)
-    const [dx] = pos.dec, N = D.preguntas.length;
-    D.decision.opciones.forEach((o, k) => {
-      const fin = 'fin' + o.final, [fx, fy] = pos[fin], en = estado.decision === k;
-      capaL.appendChild(lado(dx + 70, Y, fx - 70, fy, en ? 'ruta' : ''));
-      const et = el('text', { x: fx, y: o.final === 'A' ? fy - 46 : fy + 56, 'text-anchor': 'middle', class: 'umbral' + (en ? ' en' : '') }, capaN);
-      et.textContent = o.final === 'B' ? `si el análisis une ${nombresClave()}` : 'si el análisis no ve el peligro';
-    });
+    // de la reunión se pasa al sismo: nadie elige; las consecuencias salen de cada respuesta incorrecta
+    const [dx] = pos.dec, [ex] = pos.esc;
+    capaL.appendChild(lado(dx + 70, Y, ex - 70, Y, visto('esc') ? 'ruta' : ''));
+    const { esc: escs } = conteoRutas();
+    const et = el('text', { x: ex, y: Y + 60, 'text-anchor': 'middle', class: 'umbral' }, capaN);
+    et.textContent = `${escs.size} escenarios según los errores`;
     // nodos
     NODOS.forEach(n => {
       const [x, y] = pos[n.id], q = n.q;
-      const salto = n.id !== 'finA' && n.id !== 'finB';
+      const salto = true;
       const g = el('g', { class: 'nodo' + (visto(n.id) ? ' visto' : '') + (estado.idx === q && q !== undefined ? ' actual' : '') + (salto ? ' salto' : ''), tabindex: salto ? 0 : -1 }, capaN);
       el('rect', { x: x - 70, y: y - 34, width: 140, height: 68, rx: 12 }, g);
       const t1 = el('text', { x, y: y - 9, 'text-anchor': 'middle', style: 'font-family:Fredoka,sans-serif;font-size:15px' }, g); t1.textContent = n.tit;
@@ -957,9 +1043,9 @@ const Mapa = {
     // ruta registrada
     const reg = el('text', { x: 20, y: 470, style: 'font-size:13px;fill:#a9b4bf' });
     reg.textContent = estado.ruta.length ? 'Ruta: ' + estado.ruta.map(r => `${r.nodo.toUpperCase()}→${LETRAS[r.opcion]}`).join('  ·  ') : 'Ruta: todavía no hay decisiones.';
-    const { tot, aB } = conteoRutas();
+    const { tot, esc, sinDanos } = conteoRutas();
     const nr = el('text', { x: 20, y: 498, style: 'font-size:13px;fill:#a9b4bf' });
-    nr.textContent = `${NODOS.length} nodos · ${D.preguntas.length * 3} segmentos de respuesta · ${tot} rutas posibles · ${aB} llevan al final B (análisis completo: ${nombresClave()}) y ${tot - aB} al final A`;
+    nr.textContent = `${NODOS.length} nodos · ${D.preguntas.length * 3} segmentos de respuesta · ${tot} rutas posibles · ${esc.size} escenarios del sismo · ${sinDanos} ruta(s) sin daños (las 5 bien)`;
   }
 };
 
@@ -996,17 +1082,20 @@ async function probarRutas() {
   await fila('Reunión', 'Líneas reunion, ramiro_si y ramiro_no', Promise.resolve(['reunion', 'ramiro_si', 'ramiro_no'].every(linea)));
   await fila('Reunión', 'Cada opción tiene su conclusión para el análisis', Promise.resolve(D.preguntas.every(p => (p.conclusiones || []).length === p.opciones.length && p.eje)));
   await fila('Reunión', 'Poses de Don Ramiro (exige y escéptico)', Promise.all([img('img/ramiro_exige.webp'), img('img/ramiro_esceptico.webp')]).then(v => v.every(Boolean)));
-  await fila('Reunión', `Regla: análisis con ${nombresClave()} → final B; si falla una → final A`, Promise.resolve(D.decision.opciones[finalPorAnalisis(true)].final === 'B' && D.decision.opciones[finalPorAnalisis(false)].final === 'A' && D.preguntas.some(p => p.clave)));
-  for (const o of dd.opciones) await fila('Final ' + o.final, 'Video ' + o.video, media('videos/' + o.video, 'video'));
+  await fila('Reunión', `Decisión de Don Ramiro: análisis con ${nombresClave()} → SCPTu; si no → SPT`, Promise.resolve(D.decision.opciones[finalPorAnalisis(true)].final === 'B' && D.decision.opciones[finalPorAnalisis(false)].final === 'A' && D.preguntas.some(p => p.clave)));
+  await fila('Veredicto', 'Cada pregunta dice qué mide del SCPTu y su consecuencia (bien / mal)', Promise.resolve(D.preguntas.every(p => p.consecuencia && p.consecuencia.medicion && p.consecuencia.bien && p.consecuencia.mal)));
+  await fila('Veredicto', 'Poses de la mesa con daños (Ramiro alarmado, Martínez preocupado, Laura preocupada, Andrés sorprendido)', Promise.all(['ramiro_alarmado', 'martinez_preocupado', 'laura_preocupada', 'andres_sorprendido'].map(x => img(`img/${x}.webp`))).then(v => v.every(Boolean)));
+  await fila('Sismo', 'Escena 3D del sismo y preguntas de arcilla y rigidez identificadas', Promise.resolve(!!VISTAS.escenario && D.preguntas.some(p => p.eje === 'Arcilla') && D.preguntas.some(p => p.eje === 'Rigidez')));
+  for (const o of dd.opciones) await fila('Epílogo', 'Video ' + o.video, media('videos/' + o.video, 'video'));
   await fila('Peritaje', 'Línea de entrada y fondo F5_oficina', Promise.all([Promise.resolve(linea('peritaje')), img('img/F5_oficina.webp'), img('img/ramiro_esceptico.webp')]).then(v => v.every(Boolean)));
   await fila('Cierre', 'Líneas fin_alto, fin_medio, fin_bajo, cierre', Promise.resolve(['fin_alto', 'fin_medio', 'fin_bajo', 'cierre'].every(linea)));
   await fila('Cierre', 'Fondo F6_hospital', img('img/F6_hospital.webp'));
   for (const n of ['acierto', 'golpe_malo', 'whoosh', 'martillo_viga', 'sismo', 'musica']) await fila('Sonido', n + '.mp3', media('aud/' + n + '.mp3', 'audio'));
   for (const [id, L] of Object.entries(D.lineas)) if (L.mp3) await fila('Voces', `${id}.mp3 (${L.quien})`, media('aud/' + id + '.mp3', 'audio'));
   await fila('3D', 'Three.js cargado', Promise.resolve(E3.ok));
-  const malos = filas.filter(f => !f[2]).length, { tot, aB } = conteoRutas();
+  const malos = filas.filter(f => !f[2]).length, { tot, esc, sinDanos } = conteoRutas();
   const conMp3 = Object.values(D.lineas).filter(l => l.mp3).length;
-  caja.innerHTML = `<b>${malos ? `${malos} segmento(s) con problemas: revisar antes de presentar.` : `Todo en orden: las ${tot} rutas posibles pasan solo por segmentos verificados (${aB} terminan en el final B y ${tot - aB} en el final A).`}</b>`
+  caja.innerHTML = `<b>${malos ? `${malos} segmento(s) con problemas: revisar antes de presentar.` : `Todo en orden: las ${tot} rutas posibles pasan solo por segmentos verificados y llevan a ${esc.size} escenarios del sismo (${sinDanos} sin daños).`}</b>`
     + `<div style="margin:.4cqw 0 .8cqw">Voces: ${conMp3 === Object.keys(D.lineas).length ? `las ${conMp3} líneas tienen audio grabado.` : `${conMp3} de ${Object.keys(D.lineas).length} líneas con audio; el resto usa la voz del navegador con subtítulos.`}</div>`
     + '<table><tr><th>Segmento</th><th>Qué se verificó</th><th>Estado</th></tr>'
     + filas.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="${c ? 'ok' : 'x'}">${c ? 'OK' : 'FALLA'}</td></tr>`).join('') + '</table>'
@@ -1112,12 +1201,9 @@ async function peritaje(t) {
   estado.revelados.clear(); estado.idx = -1; estado.visitados.add('peritaje'); pintarHud(); limpiar3D();
   Musica.pausa(false);
   Escena.montar('F5_oficina', [{ quien: 'laura', pose: 'explica', x: 15 }, { quien: 'ramiro', pose: 'esceptico', x: 85 }], 'registro_scptu');
-  chip('El peritaje', '¿Qué tan bien leyeron el suelo?');
+  chip('Repaso del análisis', 'Cada respuesta y lo que significa para el hospital');
   ver('#escena'); sfx('whoosh', .4);
-  await dormir(600, t);
-  await Voz.hablar('peritaje', t);
-  Sub.ocultar();
-  await dormir(500, t);
+  await dormir(2200, t);
   for (let i = 0; i < D.preguntas.length; i++) {
     const p = D.preguntas[i], r = estado.respuestas['p' + (i + 1)], el = r ? r.op : -1;
     estado.idx = i; estado.revelados.add(i); pintarHud(); limpiar3D();
@@ -1131,7 +1217,7 @@ async function peritaje(t) {
     await dormir(1800, t);
     [...$('#votacion .ops').children].forEach(b => b.classList.remove('elegida'));
     marcarOpciones(el, p.correcta);
-    await explicacion(i, el, t, i < D.preguntas.length - 1 ? 'Siguiente resultado →' : 'Ver el puntaje final →');
+    await explicacion(i, el, t, i < D.preguntas.length - 1 ? 'Siguiente pregunta →' : 'Ver el veredicto →');
   }
 }
 // la reunión con Don Ramiro: cada respuesta es una conclusión del análisis del grupo. El hospital se salva solo si el
@@ -1154,10 +1240,10 @@ async function decision(t) {
   const N = D.preguntas.length, A = analisis();
   estado.idx = N; estado.visitados.add('dec'); pintarHud(); limpiar3D();
   // mesa redonda: Laura y Andrés exponen junto a la pantalla; Don Ramiro y Martínez escuchan sentados a la mesa
-  Escena.montar('F5_oficina', [
-    { quien: 'ramiro', pose: 'esceptico', x: 37, alto: 42 }, { quien: 'martinez', pose: 'confiado', x: 63, alto: 42 },
+  Escena.montar('F9_reunion', [
+    { quien: 'ramiro', pose: 'esceptico', x: 38.5, alto: 42 }, { quien: 'martinez', pose: 'confiado', x: 61.5, alto: 42 },
     { quien: 'laura', pose: 'senala', x: 11, alto: 64 }, { quien: 'andres', pose: 'senala', x: 89, alto: 64, espejo: true }
-  ], null, [], { mesa: true });
+  ], null, [], { mesa: 'img' });
   chip('La reunión', '¿Convencen a Don Ramiro?');
   ver('#escena'); sfx('whoosh', .4);
   await dormir(700, t);
@@ -1183,11 +1269,69 @@ async function decision(t) {
   Sub.ocultar();
   const el = finalPorAnalisis(A.salva);
   estado.decision = el; registrar('dec', el, null); pintarHud();
-  await esperarAvance(t, 'Ver qué pasa con el hospital →');
+  await esperarAvance(t, estado.alFinal ? 'Repasar el análisis →' : 'Ver el veredicto →');
   ver(caja, false); ver('#escena', false); chip(null);
-  await verFinal(el, t);
   if (estado.alFinal) await peritaje(t);
+  await veredicto(t);
+  await sismo(t);
   await pantallaFinal(t);
+}
+// qué falló del análisis y qué le pasa al hospital por eso
+function consecuencias() {
+  const ok = i => { const r = estado.respuestas['p' + (i + 1)]; return !!(r && r.bien); };
+  const N = D.preguntas.length, mal = D.preguntas.map((p, i) => i).filter(i => !ok(i));
+  const claves = D.preguntas.map((p, i) => i).filter(i => D.preguntas[i].clave);
+  const licP = claves.filter(i => !ok(i)).map(i => 'P' + (i + 1));
+  const iArc = D.preguntas.findIndex(p => p.eje === 'Arcilla'), iRig = D.preguntas.findIndex(p => p.eje === 'Rigidez');
+  const F = { lic: licP.length > 0, licP, cons: !ok(iArc), amp: !ok(iRig), mejora: licP.length === 0, mal, N };
+  F.efectos = [];
+  if (F.lic) F.efectos.push('el lente de 6,2 m se licúa: el hospital se inclina, se hunde y salen volcanes de arena');
+  if (F.amp) F.efectos.push('la sacudida es mayor que la de diseño y la estructura se agrieta');
+  if (F.cons) F.efectos.push('con los años, la arcilla blanda se consolida y el hospital se asienta');
+  return F;
+}
+async function veredicto(t) {
+  const F = consecuencias();
+  estado.idx = D.preguntas.length; pintarHud(); limpiar3D();
+  Escena.montar('F9_reunion', [
+    { quien: 'ramiro', pose: F.mal.length ? 'alarmado' : 'exige', x: 38.5, alto: 42 }, { quien: 'martinez', pose: F.mal.length ? 'preocupado' : 'confiado', x: 61.5, alto: 42 },
+    { quien: 'laura', pose: F.mal.length ? 'preocupada' : 'explica', x: 11, alto: 64 }, { quien: 'andres', pose: F.mal.length ? 'sorprendido' : 'explica', x: 89, alto: 64, espejo: true }
+  ], null, [], { mesa: 'img' });
+  chip('El veredicto', F.mal.length ? 'Lo que el análisis no vio' : 'Un análisis completo');
+  const caja = $('#analisis'), ol = $('ol', caja), con = $('.concl', caja);
+  $('h4', caja).textContent = F.mal.length ? 'Dado que el análisis fue incompleto…' : 'El análisis fue completo';
+  $('.regla', caja).textContent = F.mal.length ? 'Cada error es una medición del SCPTu mal leída. Esto es lo que se diseñó mal:'
+    : 'Cada medición del SCPTu se leyó bien. Así se diseñó el hospital:';
+  ol.innerHTML = ''; con.textContent = ''; con.className = 'concl';
+  ver('#escena'); ver(caja); sfx('whoosh', .4);
+  await dormir(800, t);
+  const filas = F.mal.length ? F.mal : D.preguntas.map((p, i) => i);
+  for (const i of filas) {
+    const p = D.preguntas[i], li = document.createElement('li');
+    const e = document.createElement('b'); e.textContent = `P${i + 1} · ${p.consecuencia.medicion}`;
+    const x = document.createElement('span'); x.textContent = F.mal.length ? p.consecuencia.mal : p.consecuencia.bien;
+    li.append(e, x); ol.appendChild(li);
+    sfx('whoosh', .25);
+    await dormir(1300, t);
+  }
+  con.textContent = F.mal.length ? 'En el sismo de diseño: ' + F.efectos.join('; ') + '.'
+    : 'Con el diseño hecho a partir del SCPTu, el hospital está preparado para el sismo de diseño.';
+  con.classList.add(F.mal.length ? 'mal' : 'bien'); sfx(F.mal.length ? 'golpe_malo' : 'acierto', .5);
+  await dormir(1500, t);
+  await esperarAvance(t, 'Ver el sismo →');
+  ver(caja, false); ver('#escena', false); chip(null);
+  $('h4', caja).textContent = 'Análisis del grupo';
+}
+async function sismo(t) {
+  const F = consecuencias();
+  estado.visitados.add('esc'); limpiar3D();
+  if (!E3.ok) return;
+  E3.escenario(F); E3.vista('escenario');
+  titulo3d('El sismo de diseño', F.mal.length ? 'Lo que le pasa al hospital por lo que el análisis no vio' : 'Hospital diseñado con el SCPTu: columnas de grava, perfil bien clasificado y la arcilla prevista');
+  ver('#pista');
+  await dormir(F.cons ? 15500 : 11500, t);
+  await esperarAvance(t, 'Ver el resultado final →');
+  limpiar3D();
 }
 async function verFinal(k, t) {
   const o = D.decision.opciones[k];
@@ -1213,16 +1357,15 @@ async function pantallaFinal(t) {
     li.append(m, d); ol.appendChild(li);
   });
   if (estado.decision !== null) {
-    const o = D.decision.opciones[estado.decision], li = document.createElement('li');
+    const F = consecuencias(), li = document.createElement('li');
     li.innerHTML = '<span class="m d">★</span>';
-    const d = document.createElement('div'); d.textContent = 'La reunión · ' + (o.final === 'B' ? 'Don Ramiro aprobó el SCPTu' : 'Don Ramiro se quedó con el SPT de siempre');
-    const s = document.createElement('small'); s.textContent = 'Final ' + o.final + (o.final === 'A' ? ': el hospital se asienta' : ': el hospital sigue en pie') + ` · para salvarlo, el análisis debía unir ${nombresClave()}`; d.appendChild(s);
+    const d = document.createElement('div'); d.textContent = 'El sismo · ' + (F.mal.length ? 'el hospital sufre daños' : 'el hospital sigue en pie');
+    const s = document.createElement('small'); s.textContent = F.mal.length ? F.efectos.join('; ') : 'el análisis leyó bien las cinco mediciones del SCPTu'; d.appendChild(s);
     li.appendChild(d); ol.appendChild(li);
   }
-  const otro = D.decision.opciones.findIndex((o, k) => k !== estado.decision);
   const bO = $('#bOtro');
   bO.hidden = estado.decision === null;
-  if (otro >= 0) bO.textContent = `Ver el otro final (${D.decision.opciones[otro].final})`;
+  bO.textContent = 'Ver la historia en video';
   ver(f); Musica.pausa(false);
   await dormir(700, t);
   await Voz.hablar(n === N ? 'fin_alto' : n >= 3 ? 'fin_medio' : 'fin_bajo', t);
@@ -1250,6 +1393,7 @@ async function jugarDesde(k, t) {
 function saltarA(id) {
   if (id === 'inicio') return correr(t => jugarDesde(0, t));
   if (id === 'dec') return correr(t => decision(t));
+  if (id === 'esc') return correr(async t => { await veredicto(t); await sismo(t); await pantallaFinal(t); });
   const i = parseInt(id.slice(1), 10);
   correr(t => jugarDesde(i, t));
 }
@@ -1289,7 +1433,8 @@ $('#bSon').onclick = () => Sonido.alternar();
 $('#bPant').onclick = () => pantallaCompleta();
 $('#bOtraVez').onclick = () => reiniciar();
 $('#bOtro').onclick = () => {
-  const k = D.decision.opciones.findIndex((o, j) => j !== estado.decision);
+  // epílogo: el video del final que corresponde a la reunión (SPT → A, SCPTu → B)
+  const k = estado.decision ?? finalPorAnalisis(false);
   correr(async t => { await verFinal(k, t); await pantallaFinal(t); });
 };
 addEventListener('keydown', e => {
@@ -1308,6 +1453,7 @@ addEventListener('keydown', e => {
 
 // precarga de imágenes y carga de Three.js (si no hay internet, el quiz sigue sin la vista 3D)
 for (const s of new Set(D.preguntas.flatMap(p => [p.fondo, `${p.quien}_${p.pose}`, `${p.quien}_${p.pose_bien}`, `${p.quien}_${p.pose_mal}`, p.extra, p.monitor]).concat(['F2_caseta', 'F6_hospital']))) if (s) new Image().src = `img/${s}.webp`;
+if (DEV) window.__dbg = { E3, estado, consecuencias };
 (async () => {
   try {
     THREE = await import('three');

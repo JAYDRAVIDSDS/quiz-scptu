@@ -44,6 +44,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   radial-gradient(ellipse at 50% 35%,#b07d47 0%,#8a5a2e 55%,#5e3b1c 100%);
   box-shadow:inset 0 .8cqh 0 rgba(255,220,170,.35),inset 0 -2cqh 3cqh rgba(0,0,0,.3),0 1.8cqh 0 #3f2712,0 -1cqh 3cqh rgba(0,0,0,.35);bottom:-9cqh}
 #escena.con-mesa .mesa{display:block}
+/* sala de reunión renderizada en Blender: fondo fijo (sin acercamiento) y la mesa renderizada aparte, delante de los que se sientan */
+#escena.mesa-img .plano{inset:0;animation:none}
+#escena.mesa-img .fondo{filter:none}
+#escena.mesa-img .mesa{left:0;right:0;top:0;bottom:0;height:auto;border-radius:0;box-shadow:none;background:url(img/mesa_frente.webp) center/100% 100% no-repeat}
 #escena .rot{position:absolute;transform:translate(-50%,-50%);font:800 1.35cqw/1.2 Nunito,sans-serif;color:#fff;background:rgba(8,12,18,.78);padding:.35cqw .9cqw;border-radius:2cqw;white-space:nowrap;box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.4);animation:aparecer .6s ease both}
 #escena .rot.amarilla{background:var(--yel);color:#1b1b1b}
 #escena .rot.agua{background:var(--blu)}
@@ -154,6 +158,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #porque{position:absolute;left:50%;bottom:20cqh;transform:translateX(-50%);width:62cqw;background:var(--card);border-radius:.9cqw;padding:1cqw 1.4cqw;border-left:.5cqw solid var(--grn);font:700 1.4cqw/1.35 Nunito,sans-serif}
 #porque.mal{border-left-color:var(--red)}
 #porque b{font-family:Fredoka,sans-serif;font-weight:700}
+#porque .cons{margin-top:.6cqw;padding:.45cqw .7cqw;border-radius:.5cqw;font-size:1.25cqw}
+#porque .cons.bien{background:rgba(47,180,95,.18)}
+#porque .cons.mal{background:rgba(229,56,59,.2)}
 
 /* botones de avance */
 .btn{border:0;border-radius:.8cqw;padding:1cqw 1.8cqw;font:700 1.45cqw/1 Fredoka,sans-serif;background:var(--yel);color:#1b1b1b;min-height:44px}
