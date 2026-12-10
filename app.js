@@ -512,6 +512,29 @@ const Video = {
     });
     chk(t);
   },
+  // video con sonido y letreros que aparecen en su momento (t en segundos); devuelve false si no se pudo ver
+  async conMomentos(src, t, momentos = []) {
+    const v = this.el(), a = $('#avance'), hechos = new Set();
+    let fallo = false, saltado = false;
+    v.loop = false; v.muted = !Sonido.on; v.volume = 1; v.src = src;
+    ver('#video'); Musica.duck(true);
+    a.innerHTML = '<button class="btn sec" type="button">Saltar video →</button>'; ver(a);
+    await espera(fin => {
+      let listo = false;
+      const f = () => { if (listo) return; listo = true; v.onended = v.onerror = v.ontimeupdate = null; estado.saltarVideo = null; fin(); };
+      v.ontimeupdate = () => momentos.forEach((m, i) => {
+        if (hechos.has(i) || v.currentTime < m.t) return;
+        hechos.add(i); chip(m.tit, m.sub); if (m.sfx) sfx(m.sfx, .45);
+      });
+      v.onended = f; v.onerror = () => { fallo = true; f(); };
+      estado.saltarVideo = a.firstChild.onclick = () => { saltado = true; f(); };
+      v.play().catch(() => { v.muted = true; v.play().catch(() => { fallo = true; f(); }); });
+    });
+    ver(a, false); v.pause(); Musica.duck(false);
+    if (saltado && v.duration) { v.currentTime = Math.max(0, v.duration - .05); const m = momentos[momentos.length - 1]; if (m) chip(m.tit, m.sub); }
+    chk(t);
+    return !fallo;
+  },
   parar() { const v = this.el(); v.pause(); v.onended = null; v.removeAttribute('src'); v.load(); }
 };
 
@@ -1160,6 +1183,8 @@ async function probarRutas() {
   await fila('Veredicto', 'Cada pregunta dice qué mide del SCPTu y su consecuencia (bien / mal)', Promise.resolve(D.preguntas.every(p => p.consecuencia && p.consecuencia.medicion && p.consecuencia.bien && p.consecuencia.mal)));
   await fila('Veredicto', 'Poses de la mesa con daños (Ramiro alarmado, Martínez preocupado, Laura preocupada, Andrés sorprendido)', Promise.all(['ramiro_alarmado', 'martinez_preocupado', 'laura_preocupada', 'andres_sorprendido'].map(x => img(`img/${x}.webp`))).then(v => v.every(Boolean)));
   await fila('Sismo', 'Escena 3D del sismo y preguntas de arcilla y rigidez identificadas', Promise.resolve(!!VISTAS.escenario && D.preguntas.some(p => p.eje === 'Arcilla') && D.preguntas.some(p => p.eje === 'Rigidez')));
+  for (const e of ['L0C0A0', 'L0C0A1', 'L0C1A0', 'L0C1A1', 'L1C0A0', 'L1C0A1', 'L1C1A0', 'L1C1A1'])
+    await fila('Sismo 3D', 'Video del caso ' + e, media(`videos/sismo_${e}.mp4`, 'video'));
   for (const o of dd.opciones) await fila('Epílogo', 'Video ' + o.video, media('videos/' + o.video, 'video'));
   await fila('Peritaje', 'Línea de entrada y fondo F5_oficina', Promise.all([Promise.resolve(linea('peritaje')), img('img/F5_oficina.webp'), img('img/ramiro_esceptico.webp')]).then(v => v.every(Boolean)));
   await fila('Cierre', 'Líneas fin_alto, fin_medio, fin_bajo, cierre', Promise.resolve(['fin_alto', 'fin_medio', 'fin_bajo', 'cierre'].every(linea)));
@@ -1421,16 +1446,37 @@ async function veredicto(t) {
   ver(caja, false); ver('#escena', false); chip(null);
   $('h4', caja).textContent = 'Análisis del grupo';
 }
+// el sismo de diseño: clip 3D de Blender según los errores del análisis (8 casos); si no carga, la escena 3D de la página
+function momentosSismo(F) {
+  const m = [
+    { t: .2, tit: 'El sismo de diseño', sub: 'El lote completo: todas las capas que midió el SCPTu, hasta la roca' },
+    { t: 2.4, tit: 'El foco del sismo', sub: 'La falla se rompe en la roca, bajo el lote' },
+    { t: 3.8, tit: 'Las ondas suben', sub: 'Atraviesan cada capa del suelo hasta llegar al hospital' },
+    { t: 5.4, tit: F.amp ? 'La sacudida se amplifica (P4)' : 'Llega la sacudida', sub: F.amp ? 'El perfil blando no se clasificó bien: el suelo sacude más de lo que se diseñó' : 'El suelo blando la amplifica y el diseño ya lo tenía en cuenta' }];
+  if (F.lic) m.push({ t: 6.4, tit: `El lente se licúa (${F.licP.join(', ')})`, sub: 'El hospital se inclina, se hunde y salen volcanes de arena', sfx: 'golpe_malo' });
+  else m.push({ t: 6.4, tit: 'Columnas de grava', sub: 'El análisis vio el lente: con las columnas ya no se licúa' });
+  if (F.amp) m.push({ t: 7.3, tit: 'La fachada se agrieta (P4)', sub: 'Caen bloques: la estructura no se diseñó para esa sacudida', sfx: 'golpe_malo' });
+  if (F.cons) m.push({ t: 9.9, tit: 'Años después… (P3)', sub: 'La arcilla blanda de 12 a 26 m se consolida y el hospital se asienta', sfx: 'tension' });
+  if (!F.mal.length) m.push({ t: 9.9, tit: 'Sin daños', sub: 'El hospital sigue en pie: así se ve un diseño hecho con un buen análisis del suelo', sfx: 'acierto' });
+  else if (!F.cons) m.push({ t: 9.9, tit: 'Después del sismo', sub: 'Cada daño viene de una medición del SCPTu mal leída' });
+  return m;
+}
 async function sismo(t) {
   const F = consecuencias();
   estado.visitados.add('esc'); limpiar3D();
-  if (!E3.ok) return;
-  E3.escenario(F); E3.vista('escenario');
-  titulo3d('El sismo de diseño', F.mal.length ? 'Lo que le pasa al hospital por lo que el análisis no vio' : 'Hospital diseñado con el SCPTu: columnas de grava, perfil bien clasificado y la arcilla prevista');
-  ver('#pista');
-  await dormir(F.cons ? 15500 : 11500, t);
+  const etq = `L${+F.lic}C${+F.cons}A${+F.amp}`;
+  const ok = await Video.conMomentos(`videos/sismo_${etq}.mp4`, t, momentosSismo(F));
+  if (!ok) {
+    ver('#video', false); Video.parar();
+    if (!E3.ok) return;
+    E3.escenario(F); E3.vista('escenario');
+    titulo3d('El sismo de diseño', F.mal.length ? 'Lo que le pasa al hospital por lo que el análisis no vio' : 'Hospital diseñado con el SCPTu: columnas de grava, perfil bien clasificado y la arcilla prevista');
+    ver('#pista');
+    await dormir(F.cons ? 15500 : 11500, t);
+  }
   await hablarSiHay(F.mal.length ? 'sismo_mal' : 'sismo_bien', t);
   await esperarAvance(t, 'Ver el resultado final →');
+  ver('#video', false); Video.parar(); chip(null);
   limpiar3D();
 }
 async function verFinal(k, t) {
