@@ -1159,11 +1159,20 @@ async function pregunta(i, t) {
     // como en una obra real: la respuesta queda anotada y el resultado se sabe al final, en el peritaje
     marcarOpciones(el, -1); sfx('whoosh', .45);
     const av = $('#votacion .aviso'); av.className = 'aviso'; av.textContent = '';
-    chip(`Respuesta ${LETRAS[el]} anotada`, 'el resultado se sabrá en el peritaje');
-    if (D.lineas['anotado' + p.id]) await Voz.hablar('anotado' + p.id, t); else await dormir(1500, t);
+    chip(`Respuesta ${LETRAS[el]} anotada`, 'el resultado se sabrá al final');
+    // la decisión de diseño que sale de lo que eligieron (sin decir si está bien o mal)
+    const dec = (p.decisiones || [])[el], idDec = `dec${p.id}${LETRAS[el].toLowerCase()}`;
+    if (dec) {
+      await dormir(700, t); ver('#votacion', false);
+      const e = $('#porque'); e.className = 'anim decision'; e.innerHTML = '';
+      const b = document.createElement('b'); b.textContent = 'Decisión para el diseño: ';
+      e.append(b, document.createTextNode(dec.replace(/^Anotado:\s*/, ''))); ver(e);
+    }
+    if (D.lineas[idDec] && D.lineas[idDec].mp3) await Voz.hablar(idDec, t);
+    else if (D.lineas['anotado' + p.id]) await Voz.hablar('anotado' + p.id, t);
     Sub.ocultar();
-    await dormir(700, t);
-    ver('#votacion', false); Esquema.ocultar(); chip(null);
+    await dormir(dec ? 2600 : 700, t);
+    ver('#votacion', false); ver('#porque', false); Esquema.ocultar(); chip(null);
     await dormir(400, t);
     return;
   }
@@ -1197,13 +1206,17 @@ async function explicacion(i, el, t, boton) {
   limpiar3D();
 }
 // peritaje (modo «resultados al final»): después del sismo se revisa cada respuesta con su esquema y su vista 3D
+// voz solo si la línea ya está grabada (si no, el texto en pantalla basta)
+async function hablarSiHay(id, t) { if (D.lineas[id] && D.lineas[id].mp3) { await Voz.hablar(id, t); Sub.ocultar(); } }
 async function peritaje(t) {
   estado.revelados.clear(); estado.idx = -1; estado.visitados.add('peritaje'); pintarHud(); limpiar3D();
   Musica.pausa(false);
   Escena.montar('F5_oficina', [{ quien: 'laura', pose: 'explica', x: 15 }, { quien: 'ramiro', pose: 'esceptico', x: 85 }], 'registro_scptu');
   chip('Repaso del análisis', 'Cada respuesta y lo que significa para el hospital');
   ver('#escena'); sfx('whoosh', .4);
-  await dormir(2200, t);
+  await dormir(900, t);
+  await hablarSiHay('repaso', t);
+  await dormir(900, t);
   for (let i = 0; i < D.preguntas.length; i++) {
     const p = D.preguntas[i], r = estado.respuestas['p' + (i + 1)], el = r ? r.op : -1;
     estado.idx = i; estado.revelados.add(i); pintarHud(); limpiar3D();
@@ -1317,7 +1330,8 @@ async function veredicto(t) {
   con.textContent = F.mal.length ? 'En el sismo de diseño: ' + F.efectos.join('; ') + '.'
     : 'Con el diseño hecho a partir del SCPTu, el hospital está preparado para el sismo de diseño.';
   con.classList.add(F.mal.length ? 'mal' : 'bien'); sfx(F.mal.length ? 'golpe_malo' : 'acierto', .5);
-  await dormir(1500, t);
+  await dormir(1200, t);
+  await hablarSiHay(F.mal.length ? 'veredicto_mal' : 'veredicto_bien', t);
   await esperarAvance(t, 'Ver el sismo →');
   ver(caja, false); ver('#escena', false); chip(null);
   $('h4', caja).textContent = 'Análisis del grupo';
@@ -1330,6 +1344,7 @@ async function sismo(t) {
   titulo3d('El sismo de diseño', F.mal.length ? 'Lo que le pasa al hospital por lo que el análisis no vio' : 'Hospital diseñado con el SCPTu: columnas de grava, perfil bien clasificado y la arcilla prevista');
   ver('#pista');
   await dormir(F.cons ? 15500 : 11500, t);
+  await hablarSiHay(F.mal.length ? 'sismo_mal' : 'sismo_bien', t);
   await esperarAvance(t, 'Ver el resultado final →');
   limpiar3D();
 }
